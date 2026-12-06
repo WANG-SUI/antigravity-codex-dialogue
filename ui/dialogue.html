@@ -1051,6 +1051,7 @@ const I18N = {
     applyBtn: "Apply",
     followBtn: "Follow",
     waitingConv: "Waiting for first conversation…",
+    autoFollowConv: (title) => (title ? `Auto-follow (${title})` : "Auto-follow active conversation"),
     boardTitle: "Shared Consensus Board",
     boardTitleRev: (r) => `Consensus Board · r${r}`,
     editBtn: "Edit",
@@ -1141,6 +1142,7 @@ const I18N = {
     applyBtn: "应用",
     followBtn: "跟随项目",
     waitingConv: "等待首个对话…",
+    autoFollowConv: (title) => (title ? `自动跟随当前对话（${title}）` : "自动跟随当前对话"),
     boardTitle: "共享科研共识白板",
     boardTitleRev: (r) => `共享共识白板 · r${r}`,
     editBtn: "编辑",
@@ -1694,30 +1696,26 @@ function renderTopbar(state) {
     el("cwd-status-hint").textContent = t("cwdFollowLabel", baseName(effCwd));
   }
 
-  // Conversation dropdown inside Settings
+  // Conversation dropdown inside Settings (default "" = auto-follow active conversation)
   const convSel = el("conv-select");
   const convs = state?.conversations || [];
-  const sig = activeLang + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
+  const activeTitle = sess?.title || (state?.active_conversation_id ? state.active_conversation_id.slice(0, 8) : "");
+  const sig = activeLang + "|" + (selectedConvId || "") + "|" + activeTitle + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
   if (convSel.dataset.sig !== sig) {
     convSel.dataset.sig = sig;
     convSel.innerHTML = "";
-    if (!convs.length) {
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "";
+    autoOpt.textContent = convs.length ? t("autoFollowConv", activeTitle) : t("waitingConv");
+    convSel.appendChild(autoOpt);
+    for (const c of convs) {
       const opt = document.createElement("option");
-      opt.value = "";
-      opt.textContent = t("waitingConv");
+      opt.value = c.conversation_id;
+      const mark = c.status === "running" ? "● " : "";
+      opt.textContent = `${mark}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
       convSel.appendChild(opt);
-    } else {
-      for (const c of convs) {
-        const opt = document.createElement("option");
-        opt.value = c.conversation_id;
-        const mark = c.status === "running" ? "● " : "";
-        opt.textContent = `${mark}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
-        convSel.appendChild(opt);
-      }
-      if (state?.active_conversation_id) {
-        convSel.value = state.active_conversation_id;
-      }
     }
+    convSel.value = selectedConvId || "";
   }
 }
 
@@ -2075,9 +2073,6 @@ async function pollState() {
     const state = await callTool("codex_dialogue_state", reqArgs);
     if (state) {
       lastState = state;
-      if (!selectedConvId && state.active_conversation_id) {
-        selectedConvId = state.active_conversation_id;
-      }
       renderTopbar(state);
       applyState(state);
     }
@@ -2366,7 +2361,6 @@ app.ontoolresult = (result) => {
   const sc = result?.structuredContent;
   if (sc && sc.conversations) {
     lastState = sc;
-    if (sc.active_conversation_id) selectedConvId = sc.active_conversation_id;
     renderTopbar(sc);
     applyState(sc);
   }
