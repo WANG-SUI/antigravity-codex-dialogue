@@ -11,6 +11,12 @@
 
 > **Use Gemini and OpenAI Codex natively side-by-side inside a single Google Antigravity page — clear research dialogue with Gemini paired with Codex's rigorous mathematical derivations, zero paraphrasing, zero API keys.**
 
+<p align="center">
+  <img src="./docs/demo-en.png" alt="Antigravity Codex Dialogue side-by-side demo (English UI)" width="100%" />
+  <br />
+  <sub><em>Left: Antigravity main chat with Gemini &amp; zero-paraphrase <code>@codex</code> routing · Right: Native streaming KaTeX Codex side panel (EN / 中 bilingual UI)</em></sub>
+</p>
+
 ## Why I Built This
 
 As a graduate student working on math and coding research, I rely on both Gemini and OpenAI Codex because they have very different strengths: **Gemini** explains things clearly and is much easier to read, whereas **Codex** can feel overly defensive and clunky to read—yet Codex is remarkably strong at rigorous mathematical derivations and deep technical checks. Since both shine in different ways, I pay for both a Codex Pro (ChatGPT) subscription and Antigravity Pro.
