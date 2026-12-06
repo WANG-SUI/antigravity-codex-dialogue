@@ -9,25 +9,35 @@
 [![Protocol: Official codex app-server](https://img.shields.io/badge/Protocol-Official%20codex%20app--server-10b981?style=flat-square)](https://openai.com/codex/)
 [![MCP Apps: SEP-1865](https://img.shields.io/badge/MCP%20Apps-SEP--1865-6366f1?style=flat-square)](https://modelcontextprotocol.io/)
 
+> **在 Google Antigravity 单一页面内原生并排使用 Gemini 与 OpenAI Codex——用 Gemini 清晰对话，配合 Codex 严谨数学推导，零转述、无需 API。**
+
+## 为什么做这个插件
+
+作为一名平时要做数学推导和代码研究的研究生，我同时依赖 Gemini 和 OpenAI Codex，因为两者的长处非常互补：**Gemini** 表达清晰、读起来舒服得多，而 **Codex** 的语气往往防御性太重、文字读起来很生硬——但 Codex 在严谨数学推导和深度技术核查上的能力又非常强。既然各有优势，所以我同时订阅了 Codex Pro（ChatGPT）和 Antigravity Pro。
+
+痛点在于工作流：我厌倦了在两个软件之间来回复制粘贴，而现有的多模型协作工具也不太贴合我的思考方式——有的把 Codex 当成下级工具来调用（导致 Gemini 改写我的提问、总结丢掉关键推导步骤，还额外消耗 Token），有的需要跳去单独的网页应用或配置繁琐，还有的会让多轮上下文不断膨胀或要求单独按 API 计费。
+
+我真正想要的，是**原生使用 Gemini 和 Codex 并让两者协同工作**——用 Gemini 进行清晰流畅的科研对话的同时，配合 Codex 完成高强度的数学推导，让两个模型并行思考、互相核对，在单一页面内完成整个科研工作流。
+
 ---
 
-## 核心特性
+## 与同类多模型工具的不同之处
 
-1. **零 Gemini 转述 + 非阻塞并发路由（`PreInvocation` Hook）**
-   - 在 Antigravity 主聊天框输入 `@codex` / `>codex` / `切回Codex，...`，Hook 在调用 Gemini **之前**拦截并在后台提交给本机 Codex（~40 ms 释放主框，零 Gemini 改写与 Token 消耗）。
-   - **后续追问默认粘性直连 Codex**；即使 Codex 正在后台思考或写代码，你随时可以输入 `@gemini` / `>gemini` / `切回Gemini，...` 切回 Gemini 对话，**绝不中断后台运行中的 Codex**。
-2. **右侧原生 MCP App 流式数学面板（SEP-1865 `aux_pane`，支持中/英双语一键切换）**
-   - 基于官方 `@modelcontextprotocol/ext-apps` + `marked` + `KaTeX` 打包为单文件视图，原生跟随 Antigravity 深/浅主题与系统语言，顶部一键 **`EN / 中`** 切换并持久化保存。
-   - **紧凑两行顶栏 + 折叠式网格设置抽屉与共识白板抽屉**，底部追问输入框严格固定在视口最下方，支持自动增高、独立滚动区与悬浮“回到底部”按钮。
-   - 增量轮询（只传新增字符增量，零主模型 Token）+ 顶层段落缓存 KaTeX 流式渲染，支持 `$$...$$` / `$...$` / `\[...\]` / `\(...\)` 与思考过程折叠、中断生成、一键复制、一键去重引用给 Gemini。
-3. **三层记忆架构（顺应原生自动压缩，杜绝历史倒灌与回音室）**
-   - **第一层（各自原生记忆）**：Gemini（Antigravity 原生）与 Codex（`codex app-server` 原生持久线程与 `model_auto_compact_token_limit` 自动压缩）各管各的记忆，监听 `thread/compacted` 事件透明提示，不人为对抗原生压缩与 Prompt Cache。
-   - **第二层（双向协作认知 + 共享共识白板）**：通过 `rules/AGENTS.md`（Gemini 侧）与 `thread/start` 官方 `developerInstructions`（Codex 侧）建立对等协作认知；双方共同维护精炼的 `*.board.md`（强制区分 `[已验证 | 来源 | 证据]` 与 `[待证/分歧]`），采用 `board_rev` 版本门控（无变更时每轮 **0 字符开销**），且 Codex 即使在 `read-only` 讨论模式下也能通过可选 `<board_update>` 块安全更新白板。
-   - **第三层（无截断原文档案 + 三档同步策略 + ID 去重）**：完整发言按 `G#N` / `C#N` 持久化存档于 `*.archive.jsonl`；侧栏顶部支持切换 **`按需精准（默认）` / `最近1轮` / `全量增量`**，支持 `+sync` 单轮附带与按消息 ID 自动去重。
-4. **100% 官方协议与订阅直连，零逆向工程**
-   - 底层复用 [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp) 的官方 `codex app-server --stdio` JSON-RPC 客户端，直接调用你本机已登录的官方 Codex 客户端（ChatGPT Plus/Pro/Team 订阅），**不读取、不提取、不转发任何 Cookie/Token，无第三方中转代理**。
-5. **灵活权限与独立工作目录**
-   - 默认 `read-only`（纯科研讨论/推导/审查）+ 跟随 Gemini 项目目录；需要改代码或隔离仓库时可随时一键切换 `workspace-write` 与独立 `codex_cwd`（讨论白板与归档仍保持共享）。
+1. **单一页面内实现 Gemini 与 Codex 真正的同屏协同**
+   - 将**零转述非阻塞路由（`PreInvocation` Hook）**与**原生流式 KaTeX 侧栏面板（SEP-1865 `aux_pane` MCP App）**结合起来。
+   - 在 Antigravity 主聊天框输入 `@codex` / `>codex` / `切换Codex`，Hook 会在调用 Gemini **之前**拦截并 ~40ms 直达本机 Codex（零 Gemini Token 与改写），后续追问粘性保持，同时在右侧实时流式渲染数学公式（`$$...$$` / `$...$` / `\[...\]` / `\(...\)`）与可折叠思考过程。
+   - 随时输入 `@gemini` / `>gemini` / `切回Gemini`（或直接点击侧栏「引用给 Gemini」自动切回）即可并行对话，绝不打断后台运行中的 Codex。
+   - 紧凑两行顶栏 + 折叠式网格设置抽屉与共识白板抽屉、视口锁定固定底栏追问框，并支持右上角 **`EN / 中`** 双语一键切换与持久化。
+2. **专为多轮科研打造的清晰记忆系统**
+   - 在保留两个 Agent 各自优秀的原生记忆与自动压缩（Gemini 的 Antigravity 原生会话 + Codex 的原生持久线程与自动压缩）的基础上，新增了一块精炼且用户可编辑的**共享共识白板**（`*.board.md`，严格区分 `[已验证 | 来源 | 证据]` 与 `[待证/分歧]`，按 `board_rev` 版本门控，无变化时 **0 额外 Token 开销**，且 Codex 在 `read-only` 模式下也可通过 `<board_update>` 更新）。
+   - 配套完整无截断的原文档案（`*.archive.jsonl`，稳定 `G#N` / `C#N` 编号），支持 **`按需精准（默认）` / `最近 1 轮` / `全量增量`** 三档同步策略、单轮 `+sync` 附带与按消息 ID 自动去重。
+3. **轻量，直接内置在 Antigravity Agent 中使用**
+   - 无需单独打开网页群聊，无需重型编排框架，**零外部 `pip` 或 Node 依赖**（纯 Python 3.9+ 标准库 + 自包含单文件 MCP App）。
+   - 安装一次即可直接在日常的 Antigravity 工作区里使用。
+4. **直接复用你已有的订阅——无需额外购买 API**
+   - 基于 [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp) 直接调用本机已登录的官方 `codex app-server --stdio`（复用你现有的 ChatGPT Plus/Pro/Team 订阅）配合 Antigravity Pro。
+   - 100% 本机官方协议，零逆向工程、不提取 Cookie、无第三方代理。
+   - 默认以安全的 `read-only`（只读讨论）模式跟随 Gemini 工作区启动，随时可一键切换 `workspace-write` 或独立工作目录（`@codex:cwd /路径`）。
 
 ---
 

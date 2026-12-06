@@ -9,27 +9,36 @@
 [![Protocol: Official codex app-server](https://img.shields.io/badge/Protocol-Official%20codex%20app--server-10b981?style=flat-square)](https://openai.com/codex/)
 [![MCP Apps: SEP-1865](https://img.shields.io/badge/MCP%20Apps-SEP--1865-6366f1?style=flat-square)](https://modelcontextprotocol.io/)
 
-> Built for **peer-level research dialogue** (math derivations, proposal exploration, code implementation, and cross-review) — not hierarchical task delegation or opaque agent swarms.
+> **Use Gemini and OpenAI Codex natively side-by-side inside a single Google Antigravity page — clear research dialogue with Gemini paired with Codex's rigorous mathematical derivations, zero paraphrasing, zero API keys.**
+
+## Why I Built This
+
+As a graduate student working on math and coding research, I rely on both Gemini and OpenAI Codex because they have very different strengths: **Gemini** explains things clearly and is much easier to read, whereas **Codex** can feel overly defensive and clunky to read—yet Codex is remarkably strong at rigorous mathematical derivations and deep technical checks. Since both shine in different ways, I pay for both a Codex Pro (ChatGPT) subscription and Antigravity Pro.
+
+The problem was the workflow: I got tired of copy-pasting between two apps, and existing multi-model tools didn't quite fit how I think—some treat Codex as a subordinate tool (so Gemini rewrites my prompt, summarizes away key derivation steps, and burns extra tokens), some require a separate web app or heavy setup, and others bloat context across turns or require separate API billing.
+
+What I really wanted was a way to use **both Gemini and Codex natively** and let them work together—having clear research discussions with Gemini while pairing it with Codex for heavy mathematical derivations, letting the two models think and cross-check alongside each other, and completing the entire research workflow inside a single page.
 
 ---
 
-## Key Features
+## What Makes It Different
 
-1. **Zero-Paraphrase, Non-Blocking Routing (`PreInvocation` Hook)**
-   - Address Codex directly from Antigravity's native chat box with `@codex`, `>codex`, or `switch to codex, ...`. The hook intercepts the prompt **before Gemini is invoked** and dispatches it asynchronously in ~40 ms (zero Gemini paraphrasing, zero Gemini tokens).
-   - **Sticky routing & concurrent switching**: Follow-up messages stay routed to Codex automatically. While Codex is thinking or streaming in the background, you can switch back to Gemini at any time (`@gemini`, `>gemini`, or `switch to gemini, ...`) **without interrupting Codex**.
-2. **Real-Time Streaming KaTeX MCP App Side Panel (SEP-1865 `aux_pane`, Bilingual EN/中文)**
-   - Self-contained single-file MCP App built on official `@modelcontextprotocol/ext-apps`, `marked`, and `KaTeX`, automatically adapting to Antigravity's light/dark theme and locale (with one-click persistent **`EN / 中`** switching).
-   - **Clean 2-row compact header + collapsible Settings Grid & Consensus Board drawers** + viewport-locked **fixed bottom composer** with auto-expanding input and floating scroll-to-bottom control.
-   - **Incremental delta polling** (transfers only new characters, consuming zero main-model tokens) + **paragraph-cached KaTeX streaming** supporting `$$...$$`, `$...$`, `\[...\]`, `\(...\)`, collapsible reasoning traces, independent cancellation, one-click raw copy, and deduplicated quoting back to Gemini (`updateModelContext`).
-3. **Three-Tier Memory Architecture (Respects Native Auto-Compaction)**
-   - **Tier 1 — Independent Native Memory**: Gemini (Antigravity native) and Codex (`codex app-server` persistent threads + native `model_auto_compact_token_limit` auto-compaction) each manage their own memory and Prompt Cache. The plugin passively listens for official `thread/compacted` notifications without fighting native compaction.
-   - **Tier 2 — Symmetric Peer Awareness & Shared Consensus Board**: Gemini (`rules/AGENTS.md`) and Codex (`thread/start` `developerInstructions`) both know they are collaborating as peers. Together they maintain a concise, evidence-tagged board (`*.board.md`) strictly separating `[Verified | Source | Evidence]` from `[Unverified / Disagreements]`. Protected by `board_rev` gating (**0 extra tokens** when unchanged), and editable from the side panel — even when Codex is in `read-only` mode via optional `<board_update>` blocks.
-   - **Tier 3 — Unabridged Archive & Selectable Sync Modes**: Every exchange is archived unabridged with stable IDs (`G#1`, `C#1`, ...) in `*.archive.jsonl`. Switch sync modes on the fly in the side panel: **`Manual / On-Demand` (default)**, **`Recent 1 Turn`**, or **`Full Incremental`**, with `+sync` single-turn overrides and strict message-ID deduplication.
-4. **100% Official Interfaces & ChatGPT Subscription — Zero Reverse Engineering**
-   - Reuses [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp)'s official `codex app-server --stdio` JSON-RPC client to drive your already signed-in local OpenAI Codex client (ChatGPT Plus/Pro/Team subscription). Never reads or forwards cookies/tokens and uses no third-party proxy.
-5. **Flexible Permissions & Optional Independent Working Directory**
-   - Defaults to `read-only` discussion mode following Gemini's active workspace. Switch to `workspace-write` or assign Codex an independent working directory (`@codex:cwd /path/to/dir`) at any time while keeping shared board and archive sync intact.
+1. **True Side-by-Side Collaboration on a Single Page**
+   - Combines **zero-paraphrase, non-blocking routing (`PreInvocation` hook)** with a **native streaming KaTeX side panel (SEP-1865 `aux_pane` MCP App)**.
+   - Typing `@codex`, `>codex`, or `switch to codex` in Antigravity's main chat box intercepts the prompt *before* Gemini runs and dispatches it straight to local Codex (~40 ms, 0 Gemini tokens), keeping follow-ups sticky while streaming rendered math (`$$...$$`, `$...$`, `\[...\]`, `\(...\)`) and collapsible reasoning traces on the right.
+   - Switch back to `@gemini` / `>gemini` / `switch to gemini` anytime without interrupting a running Codex turn—or click **`Quote to Gemini`** in the side panel to attach a Codex reply and automatically route your next message back to Gemini.
+   - Clean 2-row compact header, collapsible Settings Grid & Consensus Board drawers, fixed bottom composer, and one-click persistent **`EN / 中`** bilingual UI switching.
+2. **A Clean Memory System Built for Multi-Turn Research**
+   - Preserves both agents' own strong native memory and auto-compaction (Antigravity native trajectory for Gemini; persistent threads & native compaction for Codex).
+   - Adds a compact, user-editable **Shared Consensus Board** (`*.board.md`, strictly separating `[Verified | Source | Evidence]` from `[Unverified / Disagreements]`, version-gated via `board_rev` so it costs **0 extra tokens** when unchanged—and updatable by Codex even in `read-only` mode via `<board_update>`).
+   - Paired with an unabridged archive (`*.archive.jsonl` with stable `G#N` / `C#N` IDs), selectable sync modes (**`Manual` default** / `Recent 1` / `Full`), single-turn `+sync` overrides, and strict message-ID deduplication.
+3. **Lightweight & Lives Right Inside Antigravity Agent**
+   - No external web chatroom, no heavy orchestrator, and **zero external `pip` or Node dependencies** (pure Python 3.9+ standard library + self-contained single-file MCP App).
+   - Install once and use it directly inside your normal Antigravity workspace.
+4. **Uses Your Existing Subscriptions — No API Keys Needed**
+   - Built on top of [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp) to talk directly to your already signed-in local official `codex app-server --stdio` (your existing ChatGPT Plus/Pro/Team subscription) alongside Antigravity Pro.
+   - 100% official local protocol — no reverse engineering, no cookie extraction, no third-party proxy.
+   - Starts safely in `read-only` discussion mode following Gemini's workspace, with one-click switching to `workspace-write` or an independent working directory (`@codex:cwd /path`).
 
 ---
 
