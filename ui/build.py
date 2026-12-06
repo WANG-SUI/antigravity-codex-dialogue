@@ -51,11 +51,11 @@ def main() -> None:
     )
 
     html = f"""<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Codex 对话</title>
+  <title>Codex Dialogue</title>
   <style>
 {katex_css}
 {styles_css}
@@ -64,67 +64,137 @@ def main() -> None:
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="topbar-row">
-        <span class="brand"><span id="status-dot" class="dot"></span>Codex 对话</span>
-        <button id="agent-toggle" class="pill gemini-active" title="点击切换主聊天框默认路由对象（不影响正在运行的 Codex）">主框路由: Gemini</button>
-        <button id="sandbox-toggle" class="pill" title="切换只读科研讨论 / 工作区代码读写权限">权限: 只读讨论</button>
-        <select id="sync-mode-select" class="compact" title="双向历史同步策略（各自原生压缩不受干扰）">
-          <option value="manual">同步: 按需精准</option>
-          <option value="recent1">同步: 最近1轮</option>
-          <option value="full">同步: 全量增量</option>
-        </select>
-        <button id="board-toggle" class="pill" title="查看或编辑 Gemini 与 Codex 共享的科研共识白板">共识白板</button>
-        <button id="cancel-btn" class="pill danger" style="display:none">中断生成</button>
+      <!-- Row 1: Primary Control Bar -->
+      <div class="topbar-main">
+        <span class="brand"><span id="status-dot" class="dot"></span>Codex</span>
+        <div class="seg" id="route-seg" role="group">
+          <button id="route-gemini" class="seg-btn active-gemini" type="button">Gemini</button>
+          <button id="route-codex" class="seg-btn" type="button">Codex</button>
+        </div>
+        <span class="spacer"></span>
+        <div class="hdr-actions">
+          <button id="cancel-btn" class="icon-btn danger" type="button" style="display:none">■ Stop</button>
+          <button id="board-toggle" class="icon-btn" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2" width="11" height="12" rx="1.8"/><path d="M5.2 5.5h5.6M5.2 8.2h5.6M5.2 10.9h3.5"/></svg>
+            <span id="board-btn-label">Board</span>
+            <span id="board-rev-tag" class="rev-tag" style="display:none"></span>
+          </button>
+          <button id="settings-toggle" class="icon-btn square" type="button" aria-label="Settings">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.3"/><path d="M13 8a5 5 0 0 0-.08-.88l1.33-1.03-1.2-2.08-1.57.53a5 5 0 0 0-1.52-.88L9.6 2h-3.2l-.36 1.66a5 5 0 0 0-1.52.88l-1.57-.53-1.2 2.08 1.33 1.03a5 5 0 0 0 0 1.76l-1.33 1.03 1.2 2.08 1.57-.53a5 5 0 0 0 1.52.88L6.4 14h3.2l.36-1.66a5 5 0 0 0 1.52-.88l1.57.53 1.2-2.08-1.33-1.03c.05-.29.08-.58.08-.88Z"/></svg>
+          </button>
+          <button id="lang-toggle" class="icon-btn" type="button">中</button>
+        </div>
+      </div>
+
+      <!-- Row 2: Slim Status & Quick-Info Strip -->
+      <div class="topbar-sub">
+        <button id="sandbox-chip" class="sub-chip" type="button">Read-only</button>
+        <button id="model-chip" class="sub-chip truncate" type="button">Default</button>
+        <button id="sync-chip" class="sub-chip" type="button">Manual</button>
+        <button id="cwd-chip" class="sub-chip custom-cwd truncate" type="button" style="display:none"></button>
         <span id="sync-badge" class="sync-badge" style="display:none"></span>
         <span class="spacer"></span>
-        <span id="quota-badge" class="quota-badge">加载中...</span>
+        <span id="quota-badge" class="quota-text"></span>
+        <button id="new-thread-quick" class="sub-plus-btn" type="button">+</button>
       </div>
-      <div class="topbar-row">
-        <select id="conv-select" class="compact" title="选择关联的 Antigravity 对话"></select>
-        <button id="cwd-toggle" class="pill" title="查看或为 Codex 设置独立工作目录">目录: 跟随项目</button>
-        <select id="model-select" class="compact" title="选择 Codex 模型">
-          <option value="">默认模型</option>
-        </select>
-        <select id="effort-select" class="compact" title="思考强度">
-          <option value="">默认强度</option>
-          <option value="low">low</option>
-          <option value="medium">medium</option>
-          <option value="high">high</option>
-          <option value="xhigh">xhigh</option>
-        </select>
-        <span class="spacer"></span>
-        <button id="reset-thread-btn" class="mini-btn" title="开启全新 Codex 线程（适合切换新课题；日常压缩由 Codex 原生自动决定）">新 Codex 线程</button>
+
+      <!-- Collapsible Settings Grid Drawer -->
+      <div id="settings-drawer" class="drawer">
+        <div class="settings-grid">
+          <div class="field field-full">
+            <label id="lbl-session" class="field-label" for="conv-select">Session</label>
+            <div class="field-row">
+              <select id="conv-select" class="ctrl-select"></select>
+              <button id="reset-thread-btn" class="mini-btn" type="button">New Thread</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="lbl-model" class="field-label" for="model-select">Model</label>
+            <select id="model-select" class="ctrl-select">
+              <option value="">Default</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-effort" class="field-label" for="effort-select">Reasoning Effort</label>
+            <select id="effort-select" class="ctrl-select">
+              <option value="">Default</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="xhigh">xhigh</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-sandbox" class="field-label" for="sandbox-select">Permissions</label>
+            <select id="sandbox-select" class="ctrl-select">
+              <option value="read-only">Read-only</option>
+              <option value="workspace-write">Workspace write</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-sync" class="field-label" for="sync-mode-select">Sync Mode</label>
+            <select id="sync-mode-select" class="ctrl-select">
+              <option value="manual">Manual (On-demand)</option>
+              <option value="recent1">Recent 1 Turn</option>
+              <option value="full">Full Incremental</option>
+            </select>
+          </div>
+
+          <div class="field field-full">
+            <label id="lbl-cwd" class="field-label" for="cwd-input">
+              <span>Codex Working Directory</span>
+              <span id="cwd-status-hint" style="font-weight:400"></span>
+            </label>
+            <div class="field-row">
+              <input id="cwd-input" class="ctrl-input" type="text" placeholder="~/Desktop/other-repo" />
+              <button id="cwd-apply-btn" class="mini-btn primary" type="button">Apply</button>
+              <button id="cwd-reset-btn" class="mini-btn" type="button">Follow</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-foot">
+          <div class="field-row">
+            <span id="lbl-lang">Language</span>
+            <div class="seg">
+              <button id="lang-en-btn" class="seg-btn" type="button">English</button>
+              <button id="lang-zh-btn" class="seg-btn" type="button">简体中文</button>
+            </div>
+          </div>
+          <span id="quota-detail"></span>
+        </div>
       </div>
-      <div id="cwd-bar" class="cwd-bar">
-        <input id="cwd-input" type="text" placeholder="输入 Codex 独立工作目录绝对路径，例如 ~/Desktop/other-repo" />
-        <button id="cwd-apply-btn" class="mini-btn">应用</button>
-        <button id="cwd-reset-btn" class="mini-btn">恢复跟随项目</button>
-      </div>
-      <div id="board-drawer" class="board-drawer">
+
+      <!-- Collapsible Consensus Board Drawer -->
+      <div id="board-drawer" class="drawer">
         <div class="board-drawer-head">
-          <strong id="board-rev-label">共享科研共识白板</strong>
+          <strong id="board-rev-label">Shared Consensus Board</strong>
           <span class="spacer"></span>
-          <button id="board-edit-btn" class="mini-btn">编辑</button>
-          <button id="board-save-btn" class="mini-btn" style="display:none">保存并通知双方</button>
+          <button id="board-edit-btn" class="mini-btn" type="button">Edit</button>
+          <button id="board-save-btn" class="mini-btn primary" type="button" style="display:none">Save</button>
+          <button id="board-close-btn" class="mini-btn" type="button">✕</button>
         </div>
         <div id="board-preview" class="board-preview md-body"></div>
         <textarea id="board-editor" class="board-editor"></textarea>
       </div>
     </header>
 
-    <main id="stream" class="stream">
-      <div id="empty-state" class="empty-state">
-        <h3>Gemini × Codex 跨模型科研讨论已就绪</h3>
-        <p>在左侧主聊天框输入 <code>@codex</code> 或 <code>&gt;codex</code>（无弹窗）即可直连本机官方 Codex，后续追问自动保持 Codex，零 Gemini 转述。</p>
-        <p>随时输入 <code>@gemini</code> 或 <code>&gt;gemini</code> 切回 Gemini，双方讨论历史自动增量同步。需要让 Codex 修改代码时可使用 <code>@codex:code</code> 或点击上方权限按钮。</p>
-      </div>
-      <div id="turns-slot"></div>
-      <div id="streaming-slot"></div>
-    </main>
+    <div class="stream-wrap">
+      <main id="stream" class="stream">
+        <div id="empty-state" class="empty-state"></div>
+        <div id="turns-slot"></div>
+        <div id="streaming-slot"></div>
+      </main>
+      <button id="scroll-bottom-btn" class="scroll-bottom-btn" type="button">↓ Bottom</button>
+    </div>
 
     <footer class="composer">
-      <textarea id="panel-input" rows="1" placeholder="也可在此直接追问 Codex（Enter 发送，Shift+Enter 换行）..."></textarea>
-      <button id="send-btn" class="send-btn">直发 Codex</button>
+      <textarea id="panel-input" rows="1" placeholder="Message Codex… (Enter to send)"></textarea>
+      <button id="send-btn" class="send-btn" type="button">Send</button>
     </footer>
   </div>
 

@@ -44,7 +44,7 @@ from memory_store import (  # noqa: E402
     write_board_file,
 )
 
-SERVER_INFO = {"name": "codex-dialogue", "version": "0.3.0"}
+SERVER_INFO = {"name": "codex-dialogue", "version": "0.4.0"}
 PANEL_URI = "ui://codex-dialogue/panel.html"
 MIME_MCP_APP = "text/html;profile=mcp-app"
 UI_HTML_PATH = PLUGIN_ROOT / "ui" / "dialogue.html"
@@ -61,12 +61,34 @@ class DialogueManager:
         self.data_dir = data_dir
         self.sessions_dir = data_dir / "sessions"
         self.sessions_dir.mkdir(parents=True, exist_ok=True)
+        self.prefs_path = data_dir / "ui_prefs.json"
         self.client = CodexAppServerClient()
         self._lock = threading.RLock()
         self._conv_locks: dict[str, threading.Lock] = {}
         self._sessions: dict[str, dict[str, Any]] = {}
         self._active_conv_id: Optional[str] = None
+        self._ui_prefs: dict[str, Any] = self._load_ui_prefs()
         self._load_existing_sessions()
+
+    def _load_ui_prefs(self) -> dict[str, Any]:
+        try:
+            if self.prefs_path.is_file():
+                data = json.loads(self.prefs_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    lang = data.get("ui_lang")
+                    if lang in {"auto", "en", "zh"}:
+                        return {"ui_lang": lang}
+        except Exception:
+            pass
+        return {"ui_lang": "auto"}
+
+    def _save_ui_prefs_locked(self) -> None:
+        try:
+            tmp = self.prefs_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self._ui_prefs, ensure_ascii=False, indent=2), encoding="utf-8")
+            tmp.replace(self.prefs_path)
+        except OSError:
+            pass
 
     def _safe_id(self, conv_id: str) -> str:
         return re.sub(r"[^a-zA-Z0-9._-]", "_", conv_id or "default")[:80]
@@ -899,11 +921,29 @@ class DialogueManager:
         active_agent: Optional[str] = None,
         codex_cwd: Optional[str] = None,
         sync_mode: Optional[str] = None,
+        ui_lang: Optional[str] = None,
         reset_thread: bool = False,
         clear_turns: bool = False,
     ) -> dict[str, Any]:
         cid = conv_id or self._active_conv_id or "default"
         with self._lock:
+            if ui_lang in {"auto", "en", "zh"}:
+                self._ui_prefs["ui_lang"] = ui_lang
+                self._save_ui_prefs_locked()
+            # Allow updating global UI language even before any session exists
+            if (
+                ui_lang is not None
+                and sandbox is None
+                and model is None
+                and reasoning_effort is None
+                and active_agent is None
+                and codex_cwd is None
+                and sync_mode is None
+                and not reset_thread
+                and not clear_turns
+                and cid not in self._sessions
+            ):
+                return {"ui_lang": self._ui_prefs.get("ui_lang", "auto")}
             sess = self.get_or_create_session(cid)
             if sandbox in {"read-only", "workspace-write"}:
                 sess["sandbox"] = sandbox
@@ -950,6 +990,7 @@ class DialogueManager:
                 "thread_id": sess["thread_id"],
                 "codex_cwd": sess.get("codex_cwd") or "",
                 "effective_cwd": self._resolve_codex_cwd(sess),
+                "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
             }
 
     def get_ui_state(
@@ -1046,6 +1087,7 @@ class DialogueManager:
             "active_conversation_id": target_id,
             "conversations": conv_list,
             "session": session_view,
+            "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
         }
 
     def get_models_and_quota(self) -> dict[str, Any]:
@@ -1140,8 +1182,8 @@ def start_local_http_bridge(manager: DialogueManager, data_dir: Path) -> tuple[T
 RESOURCES = [
     {
         "uri": PANEL_URI,
-        "name": "Codex 对话面板",
-        "description": "实时流式展示 Codex 科研讨论、KaTeX 数学公式、共享共识白板、三档同步策略与官方额度。",
+        "name": "Codex Dialogue Panel",
+        "description": "Real-time streaming Codex research dialogue with KaTeX math, shared consensus board, sync modes, and official quota.",
         "mimeType": MIME_MCP_APP,
         "_meta": {
             "ui": {
@@ -1157,15 +1199,15 @@ RESOURCES = [
 TOOLS = [
     {
         "name": "open_codex_dialogue",
-        "title": "Codex 对话",
+        "title": "Codex Dialogue",
         "description": (
-            "打开或刷新右侧「Codex 对话」辅助面板，实时流式查看 Codex 的回答、Markdown 与 LaTeX 数学公式，"
-            "管理同步策略、共享共识白板、独立目录与模型参数。"
+            "Open or refresh the right-hand Codex Dialogue auxiliary pane for streaming Codex replies, Markdown & LaTeX math, "
+            "sync modes, shared consensus board, working directory, and model settings."
         ),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "conversation_id": {"type": "string", "description": "可选：指定要聚焦的对话 ID。"}
+                "conversation_id": {"type": "string", "description": "Optional conversation ID to focus."}
             },
             "additionalProperties": False,
         },
@@ -1173,7 +1215,7 @@ TOOLS = [
             "ui": {"resourceUri": PANEL_URI},
             "com.google.antigravity/ui": {
                 "entrypoints": [
-                    {"type": "aux_pane", "title": "Codex 对话"}
+                    {"type": "aux_pane", "title": "Codex Dialogue"}
                 ]
             },
         },
@@ -1236,6 +1278,7 @@ TOOLS = [
                 "reasoning_effort": {"type": "string"},
                 "active_agent": {"type": "string", "enum": ["codex", "gemini"]},
                 "codex_cwd": {"type": "string"},
+                "ui_lang": {"type": "string", "enum": ["auto", "en", "zh"]},
                 "reset_thread": {"type": "boolean"},
                 "clear_turns": {"type": "boolean"},
             },
@@ -1412,6 +1455,7 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         reasoning_effort=args.get("reasoning_effort"),
                         active_agent=args.get("active_agent"),
                         codex_cwd=args.get("codex_cwd"),
+                        ui_lang=args.get("ui_lang"),
                         reset_thread=bool(args.get("reset_thread")),
                         clear_turns=bool(args.get("clear_turns")),
                     )

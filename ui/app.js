@@ -1,9 +1,199 @@
-/* Antigravity Codex Dialogue aux_pane MCP App controller (incremental delta + cached KaTeX streaming) */
+/* Antigravity Codex Dialogue aux_pane MCP App controller (compact UI + fixed viewport + EN/ZH i18n + cached KaTeX streaming) */
 /* Expects globals: marked, katex, and McpExtApps ({ App, applyDocumentTheme, applyHostStyleVariables }) */
 
 const { App, applyDocumentTheme, applyHostStyleVariables } = window.McpExtApps;
 
-const app = new App({ name: "codex-dialogue", version: "0.2.0" }, {});
+// Disable autoResize for full-height aux_pane so host never distorts viewport height or scrolls past composer
+const app = new App({ name: "codex-dialogue", version: "0.4.0" }, {}, { autoResize: false });
+
+const I18N = {
+  en: {
+    docTitle: "Codex Dialogue",
+    routeTipGemini: "Route main chat input to Gemini (never interrupts background Codex)",
+    routeTipCodex: "Route main chat input directly to Codex (0 Gemini tokens)",
+    stopBtn: "■ Stop",
+    stopTip: "Interrupt the currently running Codex turn",
+    boardBtn: "Board",
+    boardTip: "View or edit the shared Consensus Board",
+    settingsTip: "Session, model, permissions & sync settings",
+    langToggleLabel: "中",
+    langToggleTip: "Switch UI language to 简体中文",
+    readOnlyShort: "Read-only",
+    writeShort: "Write",
+    readOnlyTip: "Permissions: Read-only discussion (click to toggle workspace-write)",
+    writeTip: "Permissions: Workspace write enabled (click to switch back to read-only)",
+    modelDefault: "Default model",
+    effortDefault: "Default",
+    modelChipTip: "Current Codex model & reasoning effort (click to configure)",
+    syncManualShort: "Manual",
+    syncRecent1Short: "Recent 1",
+    syncFullShort: "Full",
+    syncChipTip: "Cross-model sync mode (click to configure)",
+    syncManualOpt: "Manual (On-demand)",
+    syncRecent1Opt: "Recent 1 Turn",
+    syncFullOpt: "Full Incremental",
+    sandboxReadOnlyOpt: "Read-only",
+    sandboxWriteOpt: "Workspace write",
+    queuedBadge: (n) => `+${n} queued`,
+    queuedTip: (n) => `${n} queued Codex turn(s) will be attached on your next message to Gemini`,
+    cwdChipPrefix: "Dir",
+    cwdFollowLabel: (name) => (name ? `Following ${name}` : "Following project"),
+    cwdCustomLabel: (name) => `Custom: ${name}`,
+    cwdPlaceholder: "Absolute path, e.g. ~/Desktop/other-repo",
+    newThreadTip: "Start a fresh Codex thread (normal compaction is handled natively by Codex)",
+    newThreadBtn: "New Thread",
+    lblSession: "Session",
+    lblModel: "Model",
+    lblEffort: "Reasoning Effort",
+    lblSandbox: "Permissions",
+    lblSync: "Sync Mode",
+    lblCwd: "Codex Working Directory",
+    lblLang: "Language",
+    applyBtn: "Apply",
+    followBtn: "Follow",
+    waitingConv: "Waiting for first conversation…",
+    boardTitle: "Shared Consensus Board",
+    boardTitleRev: (r) => `Consensus Board · r${r}`,
+    editBtn: "Edit",
+    previewBtn: "Preview",
+    saveBtn: "Save & Notify",
+    boardLoadErr: (e) => `Failed to load board: ${e}`,
+    boardUpdating: "*(Updating shared consensus board…)*",
+    scrollBottom: "↓ Bottom",
+    composerPlaceholder: "Message Codex… (Enter to send)",
+    sendBtn: "Send",
+    emptyTitle: "Gemini × Codex Research Dialogue",
+    emptyP1: "Type <code>@codex</code> or <code>&gt;codex</code> in the main chat box to talk directly to local official Codex with zero Gemini paraphrasing.",
+    emptyP2: "Switch back any time with <code>@gemini</code> or <code>&gt;gemini</code> without interrupting Codex. Use <code>@codex:code</code> or the Permissions badge to enable edits.",
+    youLabel: "You",
+    srcPanel: "Panel",
+    srcHook: "Main @codex",
+    codexStreaming: "Codex · streaming",
+    thinking: "Thinking…",
+    thinkingWaiting: "Codex is thinking…",
+    reasoningSummary: "Reasoning summary",
+    boardUpdatedBadge: (r) => `Board r${r}`,
+    syncContextSummary: (n, ids) => `Attached ${n} cross-model context item(s) (${ids})`,
+    syncBoardLabel: "Consensus Board",
+    syncUserLabel: "User",
+    codexErrorPrefix: "Codex error: ",
+    tokSummary: (total, cached, uncached, out) =>
+      `${total.toLocaleString()} tok (cached ${cached.toLocaleString()} / new ${uncached.toLocaleString()} / out ${out.toLocaleString()})`,
+    copyBtn: "Copy",
+    copiedBtn: "Copied ✓",
+    copyFail: "Failed",
+    queueBtn: "Queue for Gemini",
+    queueTip: "Queue this reply to be attached automatically on your next message to Gemini",
+    queuedBtn: "Queued ✓",
+    queueFail: "Failed",
+    quoteBtn: "Quote to Gemini",
+    quotedBtn: "Attached ✓",
+    quoteFail: "Failed",
+    quotePrefix: (tag) => `[Quoted from ${tag}]`,
+    quoteTurnTag: (n) => `Codex turn #${n}`,
+    quotaDirect: "Official Codex",
+    quotaSub: (plan) => `Plan: ${plan}`,
+    quotaShort: (r5) => `5h ${r5}%`,
+    quotaFull: (r5, rwk) => (rwk !== null ? `Quota 5h: ${r5}% · Wk: ${rwk}%` : `Quota 5h: ${r5}%`),
+    toolErr: (n) => `Tool call failed: ${n}`,
+  },
+  zh: {
+    docTitle: "Codex 对话",
+    routeTipGemini: "主聊天框默认发给 Gemini（不影响后台运行中的 Codex）",
+    routeTipCodex: "主聊天框默认直连 Codex（零 Gemini Token）",
+    stopBtn: "■ 中断",
+    stopTip: "中断当前正在生成的 Codex 回复",
+    boardBtn: "白板",
+    boardTip: "查看或编辑 Gemini 与 Codex 共享的科研共识白板",
+    settingsTip: "会话、模型、权限与同步设置",
+    langToggleLabel: "EN",
+    langToggleTip: "Switch UI language to English",
+    readOnlyShort: "只读",
+    writeShort: "读写",
+    readOnlyTip: "当前权限：只读讨论（点击切换为工作区读写）",
+    writeTip: "当前权限：工作区读写（点击切回只读讨论）",
+    modelDefault: "默认模型",
+    effortDefault: "默认",
+    modelChipTip: "当前 Codex 模型与思考强度（点击展开配置）",
+    syncManualShort: "按需",
+    syncRecent1Short: "最近1轮",
+    syncFullShort: "全量",
+    syncChipTip: "跨模型同步策略（点击展开配置）",
+    syncManualOpt: "按需精准（默认）",
+    syncRecent1Opt: "最近 1 轮轻量",
+    syncFullOpt: "全量增量同步",
+    sandboxReadOnlyOpt: "只读讨论",
+    sandboxWriteOpt: "工作区读写",
+    queuedBadge: (n) => `待同步 ${n}`,
+    queuedTip: (n) => `有 ${n} 条勾选的 Codex 回复将在下次向 Gemini 发言时自动带入`,
+    cwdChipPrefix: "目录",
+    cwdFollowLabel: (name) => (name ? `跟随 ${name}` : "跟随当前项目"),
+    cwdCustomLabel: (name) => `独立: ${name}`,
+    cwdPlaceholder: "输入绝对路径，例如 ~/Desktop/other-repo",
+    newThreadTip: "开启全新 Codex 线程（日常压缩由 Codex 原生自动决定）",
+    newThreadBtn: "新线程",
+    lblSession: "当前会话",
+    lblModel: "模型",
+    lblEffort: "思考强度",
+    lblSandbox: "权限模式",
+    lblSync: "同步策略",
+    lblCwd: "Codex 工作目录",
+    lblLang: "界面语言",
+    applyBtn: "应用",
+    followBtn: "跟随项目",
+    waitingConv: "等待首个对话…",
+    boardTitle: "共享科研共识白板",
+    boardTitleRev: (r) => `共享共识白板 · r${r}`,
+    editBtn: "编辑",
+    previewBtn: "预览",
+    saveBtn: "保存并通知",
+    boardLoadErr: (e) => `加载白板失败：${e}`,
+    boardUpdating: "*(正在更新共享科研共识白板…)*",
+    scrollBottom: "↓ 回到底部",
+    composerPlaceholder: "直接追问 Codex…（Enter 发送）",
+    sendBtn: "发送",
+    emptyTitle: "Gemini × Codex 跨模型科研讨论已就绪",
+    emptyP1: "在主聊天框输入 <code>@codex</code> 或 <code>&gt;codex</code> 即可直连本机官方 Codex，后续追问自动粘性保持，零 Gemini 转述。",
+    emptyP2: "随时输入 <code>@gemini</code> 或 <code>&gt;gemini</code> 切回 Gemini（不中断 Codex）。需要改代码时用 <code>@codex:code</code> 或点击上方权限标签。",
+    youLabel: "你",
+    srcPanel: "侧栏直发",
+    srcHook: "主框 @codex",
+    codexStreaming: "Codex · 流式输出中",
+    thinking: "思考中…",
+    thinkingWaiting: "Codex 正在思考…",
+    reasoningSummary: "思考过程摘要",
+    boardUpdatedBadge: (r) => `白板 r${r}`,
+    syncContextSummary: (n, ids) => `本次附带 ${n} 条跨模型上下文（${ids}）`,
+    syncBoardLabel: "共识白板",
+    syncUserLabel: "用户",
+    codexErrorPrefix: "Codex 调用失败：",
+    tokSummary: (total, cached, uncached, out) =>
+      `本轮 ${total.toLocaleString()} tok（缓存 ${cached.toLocaleString()} / 新增 ${uncached.toLocaleString()} / 出 ${out.toLocaleString()}）`,
+    copyBtn: "复制原文",
+    copiedBtn: "已复制 ✓",
+    copyFail: "失败",
+    queueBtn: "同步给 Gemini",
+    queueTip: "加入队列，下次向 Gemini 发言时自动带入此轮原文",
+    queuedBtn: "已排队 ✓",
+    queueFail: "失败",
+    quoteBtn: "引用给 Gemini",
+    quotedBtn: "已挂载 ✓",
+    quoteFail: "失败",
+    quotePrefix: (tag) => `[用户引用自 ${tag} 回复]`,
+    quoteTurnTag: (n) => `右侧 Codex 第 ${n} 轮`,
+    quotaDirect: "Codex 直连",
+    quotaSub: (plan) => `订阅: ${plan}`,
+    quotaShort: (r5) => `5h ${r5}%`,
+    quotaFull: (r5, rwk) => (rwk !== null ? `额度 5h: ${r5}% · 周: ${rwk}%` : `额度 5h: ${r5}%`),
+    toolErr: (n) => `工具调用失败: ${n}`,
+  },
+};
+
+let uiLangPref = "auto"; // "auto" | "en" | "zh"
+let activeLang = "en";
+let hostLocale = "";
+let cachedQuota = null;
+let cachedModels = [];
 
 let selectedConvId = null;
 let lastState = null;
@@ -17,6 +207,7 @@ let metaLoaded = false;
 let clientConvId = null;
 let clientTurnsEpoch = -1;
 let clientTotalTurns = 0;
+let clientTurnsCache = [];
 
 // Incremental streaming state
 let clientStreamSeq = -1;
@@ -32,6 +223,21 @@ let loadedBoardConvId = null;
 let boardEditMode = false;
 
 const el = (id) => document.getElementById(id);
+const t = (key, ...args) => {
+  const dict = I18N[activeLang] || I18N.en;
+  const val = dict[key] ?? I18N.en[key] ?? key;
+  return typeof val === "function" ? val(...args) : val;
+};
+
+function detectAutoLang() {
+  const loc = (hostLocale || navigator.language || "en").toLowerCase();
+  return loc.startsWith("zh") ? "zh" : "en";
+}
+
+function resolveLang(pref) {
+  if (pref === "en" || pref === "zh") return pref;
+  return detectAutoLang();
+}
 
 function escapeHtml(s) {
   return String(s || "")
@@ -145,16 +351,11 @@ function renderMarkdownWithLatex(rawText) {
   return tpl.innerHTML;
 }
 
-/**
- * Split streaming markdown into top-level blocks at blank lines ONLY when outside
- * fenced code blocks (``` / ~~~) and display math blocks ($$ / \[...\]).
- * Stable blocks 0..n-2 are cached and never re-rendered during streaming!
- */
 function splitTopLevelBlocks(text) {
   const lines = String(text || "").split("\n");
   const blocks = [];
   let buf = [];
-  let openFence = null; // e.g. "```" or "~~~"
+  let openFence = null;
   let inDollarDisplay = false;
   let inBracketDisplay = false;
 
@@ -177,7 +378,6 @@ function splitTopLevelBlocks(text) {
       continue;
     }
 
-    // Track $$ display math toggles
     const ddMatches = line.match(/(^|[^\\])\$\$/g);
     if (ddMatches && ddMatches.length % 2 === 1) {
       inDollarDisplay = !inDollarDisplay;
@@ -221,6 +421,176 @@ function applyTheme(ctx) {
   if (!ctx) return;
   if (ctx.theme) applyDocumentTheme(ctx.theme);
   if (ctx.styles && ctx.styles.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (ctx.locale) {
+    hostLocale = ctx.locale;
+    if (uiLangPref === "auto") {
+      const next = resolveLang("auto");
+      if (next !== activeLang) {
+        activeLang = next;
+        applyStaticTranslations();
+        rerenderAllTurns();
+      }
+    }
+  }
+}
+
+function renderQuotaDisplay() {
+  const qBadge = el("quota-badge");
+  const qDetail = el("quota-detail");
+  const q = cachedQuota || {};
+  if (q.available && q.primary) {
+    const rem5h = Math.max(0, 100 - Math.round(q.primary.used_percent || 0));
+    const remWk = q.secondary ? Math.max(0, 100 - Math.round(q.secondary.used_percent || 0)) : null;
+    qBadge.textContent = t("quotaShort", rem5h);
+    qBadge.title = t("quotaFull", rem5h, remWk);
+    qDetail.textContent = t("quotaFull", rem5h, remWk);
+  } else if (q.plan_type) {
+    qBadge.textContent = q.plan_type;
+    qDetail.textContent = t("quotaSub", q.plan_type);
+  } else {
+    qBadge.textContent = "";
+    qDetail.textContent = t("quotaDirect");
+  }
+}
+
+function renderModelOptions() {
+  const modelSel = el("model-select");
+  const prev = lastState?.session?.model || modelSel.value || "";
+  modelSel.innerHTML = `<option value="">${escapeHtml(t("modelDefault"))}</option>`;
+  for (const m of cachedModels) {
+    const id = m.id || m.slug;
+    if (!id) continue;
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = m.display_name && m.display_name !== id ? m.display_name : id;
+    modelSel.appendChild(opt);
+  }
+  if (prev) modelSel.value = prev;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = activeLang === "zh" ? "zh-CN" : "en";
+  document.title = t("docTitle");
+
+  el("route-gemini").title = t("routeTipGemini");
+  el("route-codex").title = t("routeTipCodex");
+  el("cancel-btn").textContent = t("stopBtn");
+  el("cancel-btn").title = t("stopTip");
+  el("board-btn-label").textContent = t("boardBtn");
+  el("board-toggle").title = t("boardTip");
+  el("settings-toggle").title = t("settingsTip");
+  el("lang-toggle").textContent = t("langToggleLabel");
+  el("lang-toggle").title = t("langToggleTip");
+  el("new-thread-quick").title = t("newThreadTip");
+
+  // Settings drawer labels & options
+  el("lbl-session").textContent = t("lblSession");
+  el("reset-thread-btn").textContent = t("newThreadBtn");
+  el("reset-thread-btn").title = t("newThreadTip");
+  el("lbl-model").textContent = t("lblModel");
+  el("lbl-effort").textContent = t("lblEffort");
+  el("lbl-sandbox").textContent = t("lblSandbox");
+  el("lbl-sync").textContent = t("lblSync");
+  el("lbl-cwd").firstElementChild.textContent = t("lblCwd");
+  el("lbl-lang").textContent = t("lblLang");
+  el("cwd-input").placeholder = t("cwdPlaceholder");
+  el("cwd-apply-btn").textContent = t("applyBtn");
+  el("cwd-reset-btn").textContent = t("followBtn");
+
+  // Language buttons inside settings
+  el("lang-en-btn").className = "seg-btn" + (activeLang === "en" ? " active-lang" : "");
+  el("lang-zh-btn").className = "seg-btn" + (activeLang === "zh" ? " active-lang" : "");
+
+  // Effort default option
+  const effDefault = el("effort-select").querySelector('option[value=""]');
+  if (effDefault) effDefault.textContent = t("effortDefault");
+
+  // Sandbox options
+  const sbSel = el("sandbox-select");
+  sbSel.options[0].textContent = t("sandboxReadOnlyOpt");
+  sbSel.options[1].textContent = t("sandboxWriteOpt");
+
+  // Sync mode options
+  const syncSel = el("sync-mode-select");
+  syncSel.options[0].textContent = t("syncManualOpt");
+  syncSel.options[1].textContent = t("syncRecent1Opt");
+  syncSel.options[2].textContent = t("syncFullOpt");
+
+  // Board drawer buttons
+  el("board-rev-label").textContent = loadedBoardRev > 0 ? t("boardTitleRev", loadedBoardRev) : t("boardTitle");
+  el("board-edit-btn").textContent = boardEditMode ? t("previewBtn") : t("editBtn");
+  el("board-save-btn").textContent = t("saveBtn");
+
+  // Empty state & composer & scroll button
+  el("empty-state").innerHTML = `<h3>${escapeHtml(t("emptyTitle"))}</h3><p>${t("emptyP1")}</p><p>${t("emptyP2")}</p>`;
+  el("panel-input").placeholder = t("composerPlaceholder");
+  el("send-btn").textContent = t("sendBtn");
+  el("scroll-bottom-btn").textContent = t("scrollBottom");
+
+  renderModelOptions();
+  renderQuotaDisplay();
+  if (lastState) {
+    el("conv-select").dataset.sig = "";
+    renderTopbar(lastState);
+  }
+}
+
+function setUiLanguage(lang) {
+  uiLangPref = lang;
+  activeLang = resolveLang(lang);
+  try {
+    window.localStorage?.setItem("codex_dialogue_lang", lang);
+  } catch (_e) {}
+  applyStaticTranslations();
+  rerenderAllTurns();
+  callTool("codex_dialogue_config", {
+    ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+    ui_lang: lang,
+  }).catch(() => {});
+}
+
+function flashStatus(msg) {
+  const qBadge = el("quota-badge");
+  qBadge.textContent = msg;
+  setTimeout(() => renderQuotaDisplay(), 2500);
+}
+
+function closeDrawers(except) {
+  if (except !== "settings") {
+    el("settings-drawer").classList.remove("open");
+    el("settings-toggle").classList.remove("active");
+  }
+  if (except !== "board") {
+    el("board-drawer").classList.remove("open");
+    el("board-toggle").classList.remove("active");
+  }
+}
+
+function toggleSettingsDrawer(forceOpen) {
+  const drawer = el("settings-drawer");
+  const open = forceOpen !== undefined ? forceOpen : !drawer.classList.contains("open");
+  closeDrawers(open ? "settings" : null);
+  drawer.classList.toggle("open", open);
+  el("settings-toggle").classList.toggle("active", open);
+  if (open && lastState?.session) {
+    el("cwd-input").value = lastState.session.codex_cwd || lastState.session.effective_cwd || "";
+  }
+}
+
+function toggleBoardDrawer(forceOpen) {
+  const drawer = el("board-drawer");
+  const open = forceOpen !== undefined ? forceOpen : !drawer.classList.contains("open");
+  closeDrawers(open ? "board" : null);
+  drawer.classList.toggle("open", open);
+  el("board-toggle").classList.toggle("active", open);
+  if (open) {
+    boardEditMode = false;
+    el("board-preview").style.display = "block";
+    el("board-editor").style.display = "none";
+    el("board-save-btn").style.display = "none";
+    el("board-edit-btn").textContent = t("editBtn");
+    refreshBoardDrawer();
+  }
 }
 
 function renderTopbar(state) {
@@ -229,17 +599,113 @@ function renderTopbar(state) {
   const dot = el("status-dot");
   dot.className = "dot" + (isRunning ? " running" : sess?.status === "error" ? " error" : "");
 
-  // Conversation dropdown
+  // Sync persisted server ui_lang once if user hasn't manually overridden locally
+  if (state?.ui_lang && state.ui_lang !== uiLangPref && (state.ui_lang === "en" || state.ui_lang === "zh")) {
+    uiLangPref = state.ui_lang;
+    const nextLang = resolveLang(uiLangPref);
+    if (nextLang !== activeLang) {
+      activeLang = nextLang;
+      applyStaticTranslations();
+      rerenderAllTurns();
+    }
+  }
+
+  // Segmented Route Control
+  const activeAgent = sess?.active_agent || "gemini";
+  const gemBtn = el("route-gemini");
+  const codBtn = el("route-codex");
+  gemBtn.className = "seg-btn" + (activeAgent === "gemini" ? " active-gemini" : "");
+  codBtn.className = "seg-btn" + (activeAgent === "codex" ? " active-codex" : "");
+  codBtn.innerHTML = isRunning && activeAgent === "gemini" ? `<span class="mini-dot"></span>Codex` : "Codex";
+
+  // Cancel button
+  el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
+  el("send-btn").disabled = isRunning || sendInFlight;
+
+  // Board rev badge
+  const rev = sess?.board_rev ?? 0;
+  const revTag = el("board-rev-tag");
+  if (rev > 0) {
+    revTag.style.display = "inline-block";
+    revTag.textContent = `r${rev}`;
+  } else {
+    revTag.style.display = "none";
+  }
+  if (el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
+    refreshBoardDrawer();
+  }
+
+  // Sub-bar: Sandbox chip
+  const sb = sess?.sandbox || "read-only";
+  const sbChip = el("sandbox-chip");
+  if (sb === "workspace-write") {
+    sbChip.className = "sub-chip write-mode";
+    sbChip.textContent = t("writeShort");
+    sbChip.title = t("writeTip");
+  } else {
+    sbChip.className = "sub-chip";
+    sbChip.textContent = t("readOnlyShort");
+    sbChip.title = t("readOnlyTip");
+  }
+  el("sandbox-select").value = sb;
+
+  // Sub-bar: Model + Effort chip
+  const modelSel = el("model-select");
+  if (sess?.model && modelSel.options.length > 1) {
+    modelSel.value = sess.model;
+  }
+  if (sess?.reasoning_effort !== undefined) {
+    el("effort-select").value = sess.reasoning_effort || "";
+  }
+  const modelLabel = (modelSel.selectedOptions?.[0]?.value ? modelSel.selectedOptions[0].textContent : (sess?.model || t("modelDefault")));
+  const effortLabel = sess?.reasoning_effort || "";
+  const modelChip = el("model-chip");
+  modelChip.textContent = effortLabel ? `${modelLabel} · ${effortLabel}` : modelLabel;
+  modelChip.title = t("modelChipTip");
+
+  // Sub-bar: Sync mode chip
+  const syncMode = sess?.sync_mode || "manual";
+  el("sync-mode-select").value = syncMode;
+  const syncChip = el("sync-chip");
+  syncChip.textContent = syncMode === "full" ? t("syncFullShort") : syncMode === "recent1" ? t("syncRecent1Short") : t("syncManualShort");
+  syncChip.title = t("syncChipTip");
+
+  // Queued sync badge
+  const syncBadge = el("sync-badge");
+  const queuedCount = sess?.queued_sync_count || 0;
+  if (queuedCount > 0) {
+    syncBadge.style.display = "inline-block";
+    syncBadge.textContent = t("queuedBadge", queuedCount);
+    syncBadge.title = t("queuedTip", queuedCount);
+  } else {
+    syncBadge.style.display = "none";
+  }
+
+  // Custom CWD chip & hint inside Settings
+  const customCwd = sess?.codex_cwd || "";
+  const effCwd = sess?.effective_cwd || sess?.cwd || "";
+  const cwdChip = el("cwd-chip");
+  if (customCwd) {
+    cwdChip.style.display = "inline-flex";
+    cwdChip.textContent = `${t("cwdChipPrefix")}: ${baseName(customCwd)}`;
+    cwdChip.title = customCwd;
+    el("cwd-status-hint").textContent = t("cwdCustomLabel", baseName(customCwd));
+  } else {
+    cwdChip.style.display = "none";
+    el("cwd-status-hint").textContent = t("cwdFollowLabel", baseName(effCwd));
+  }
+
+  // Conversation dropdown inside Settings
   const convSel = el("conv-select");
   const convs = state?.conversations || [];
-  const sig = convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
+  const sig = activeLang + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
   if (convSel.dataset.sig !== sig) {
     convSel.dataset.sig = sig;
     convSel.innerHTML = "";
     if (!convs.length) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "等待首个对话...";
+      opt.textContent = t("waitingConv");
       convSel.appendChild(opt);
     } else {
       for (const c of convs) {
@@ -254,78 +720,6 @@ function renderTopbar(state) {
       }
     }
   }
-
-  // Independent Active Agent toggle (never cancels Codex)
-  const agentBtn = el("agent-toggle");
-  const activeAgent = sess?.active_agent || "gemini";
-  if (activeAgent === "codex") {
-    agentBtn.className = "pill codex-active";
-    agentBtn.textContent = "主框路由: Codex";
-  } else {
-    agentBtn.className = "pill gemini-active";
-    agentBtn.textContent = isRunning ? "主框路由: Gemini (Codex后台中)" : "主框路由: Gemini";
-  }
-
-  // Sandbox toggle
-  const sbBtn = el("sandbox-toggle");
-  const sb = sess?.sandbox || "read-only";
-  if (sb === "workspace-write") {
-    sbBtn.className = "pill write-mode";
-    sbBtn.textContent = "权限: 工作区读写";
-  } else {
-    sbBtn.className = "pill";
-    sbBtn.textContent = "权限: 只读讨论";
-  }
-
-  // Sync mode selector
-  const syncSel = el("sync-mode-select");
-  if (sess?.sync_mode && syncSel.value !== sess.sync_mode) {
-    syncSel.value = sess.sync_mode;
-  }
-
-  // Board toggle button
-  const boardBtn = el("board-toggle");
-  const rev = sess?.board_rev ?? 0;
-  boardBtn.textContent = rev > 0 ? `白板 r${rev}` : "共识白板";
-  if (el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
-    refreshBoardDrawer();
-  }
-
-  // Queued manual Gemini sync badge
-  const syncBadge = el("sync-badge");
-  const queuedCount = sess?.queued_sync_count || 0;
-  if (queuedCount > 0) {
-    syncBadge.style.display = "inline-block";
-    syncBadge.textContent = `待同步 ${queuedCount}`;
-    syncBadge.title = `有 ${queuedCount} 条手动勾选的 Codex 回复将在下次发给 Gemini 时自动注入`;
-  } else {
-    syncBadge.style.display = "none";
-  }
-
-  // Independent Codex working directory pill
-  const cwdBtn = el("cwd-toggle");
-  const customCwd = sess?.codex_cwd || "";
-  const effCwd = sess?.effective_cwd || sess?.cwd || "";
-  if (customCwd) {
-    cwdBtn.className = "pill custom-cwd";
-    cwdBtn.textContent = `独立目录: ${baseName(customCwd)}`;
-    cwdBtn.title = `Codex 当前独立工作目录：${customCwd}（点击修改或恢复跟随项目）`;
-  } else {
-    cwdBtn.className = "pill";
-    cwdBtn.textContent = effCwd ? `目录: 跟随(${baseName(effCwd)})` : "目录: 跟随项目";
-    cwdBtn.title = effCwd ? `默认跟随 Gemini 项目目录：${effCwd}（点击可为 Codex 指定独立目录）` : "点击可为 Codex 指定独立目录";
-  }
-
-  // Cancel button visibility (completely independent of active_agent!)
-  el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
-  el("send-btn").disabled = isRunning || sendInFlight;
-
-  if (sess?.model && el("model-select").options.length > 1) {
-    el("model-select").value = sess.model;
-  }
-  if (sess?.reasoning_effort) {
-    el("effort-select").value = sess.reasoning_effort;
-  }
 }
 
 function buildTurnElement(turn, index) {
@@ -334,14 +728,14 @@ function buildTurnElement(turn, index) {
     det.className = "sync-chip";
     const items = turn.items || [];
     const sum = document.createElement("summary");
-    sum.textContent = `本次附带 ${items.length} 条跨模型上下文（${items.map((x) => x.msg_id || x.role).join(", ")}）`;
+    sum.textContent = t("syncContextSummary", items.length, items.map((x) => x.msg_id || x.role).join(", "));
     det.appendChild(sum);
     const body = document.createElement("div");
     body.className = "sync-chip-body";
     for (const it of items) {
       const row = document.createElement("div");
-      const label = it.role === "board" ? "共识白板" : (it.msg_id ? `Gemini ${it.msg_id}` : (it.role === "user" ? "用户" : "Gemini"));
-      row.innerHTML = `<strong>${escapeHtml(label)}：</strong>${escapeHtml((it.text || "").slice(0, 600))}`;
+      const label = it.role === "board" ? t("syncBoardLabel") : (it.msg_id ? `Gemini ${it.msg_id}` : (it.role === "user" ? t("syncUserLabel") : "Gemini"));
+      row.innerHTML = `<strong>${escapeHtml(label)}: </strong>${escapeHtml((it.text || "").slice(0, 600))}`;
       body.appendChild(row);
     }
     det.appendChild(body);
@@ -358,18 +752,18 @@ function buildTurnElement(turn, index) {
   if (turn.role === "error") {
     const div = document.createElement("div");
     div.className = "error-box";
-    div.textContent = `Codex 调用失败：${turn.text || ""}`;
+    div.textContent = `${t("codexErrorPrefix")}${turn.text || ""}`;
     return div;
   }
 
   if (turn.role === "user") {
     const div = document.createElement("div");
     div.className = "turn-user";
-    const srcLabel = turn.source === "panel" ? "侧栏直发" : "主框 @codex";
-    const sbLabel = turn.sandbox === "workspace-write" ? "读写" : "只读";
+    const srcLabel = turn.source === "panel" ? t("srcPanel") : t("srcHook");
+    const sbLabel = turn.sandbox === "workspace-write" ? t("writeShort") : t("readOnlyShort");
     const cwdLabel = turn.cwd ? `<span class="badge" title="${escapeHtml(turn.cwd)}">${escapeHtml(baseName(turn.cwd))}</span>` : "";
     div.innerHTML =
-      `<div class="turn-user-meta"><span>你</span><span class="badge">${srcLabel}</span><span class="badge">${sbLabel}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
+      `<div class="turn-user-meta"><span>${escapeHtml(t("youLabel"))}</span><span class="badge">${escapeHtml(srcLabel)}</span><span class="badge">${escapeHtml(sbLabel)}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
       `<div class="turn-user-body">${escapeHtml(turn.text || "")}</div>`;
     return div;
   }
@@ -385,14 +779,14 @@ function buildTurnElement(turn, index) {
     (turn.msg_id ? `<span class="badge msg-id">${escapeHtml(turn.msg_id)}</span>` : "") +
     (turn.model ? `<span class="badge">${escapeHtml(turn.model)}</span>` : "") +
     (turn.reasoning_effort ? `<span class="badge">${escapeHtml(turn.reasoning_effort)}</span>` : "") +
-    (turn.board_updated_rev ? `<span class="badge board-hit">已更新白板 r${turn.board_updated_rev}</span>` : "") +
+    (turn.board_updated_rev ? `<span class="badge board-hit">${escapeHtml(t("boardUpdatedBadge", turn.board_updated_rev))}</span>` : "") +
     `<span class="spacer"></span><span>${fmtTime(turn.timestamp)}</span>`;
   card.appendChild(hdr);
 
   if (turn.reasoning) {
     const rbox = document.createElement("details");
     rbox.className = "reasoning-box";
-    rbox.innerHTML = `<summary>思考过程摘要</summary><div class="reasoning-text">${escapeHtml(turn.reasoning)}</div>`;
+    rbox.innerHTML = `<summary>${escapeHtml(t("reasoningSummary"))}</summary><div class="reasoning-text">${escapeHtml(turn.reasoning)}</div>`;
     card.appendChild(rbox);
   }
 
@@ -410,7 +804,7 @@ function buildTurnElement(turn, index) {
     const cached = tu.cached_input_tokens || 0;
     const uncached = Math.max(0, (tu.input_tokens || 0) - cached);
     const outTok = tu.output_tokens || 0;
-    stats.push(`本轮 ${tu.total_tokens.toLocaleString()} tok（缓存 ${cached.toLocaleString()} / 新增 ${uncached.toLocaleString()} / 出 ${outTok.toLocaleString()}）`);
+    stats.push(t("tokSummary", tu.total_tokens, cached, uncached, outTok));
   }
   const statSpan = document.createElement("span");
   statSpan.textContent = stats.join(" · ");
@@ -422,14 +816,15 @@ function buildTurnElement(turn, index) {
 
   const copyBtn = document.createElement("button");
   copyBtn.className = "mini-btn";
-  copyBtn.textContent = "复制原文";
+  copyBtn.type = "button";
+  copyBtn.textContent = t("copyBtn");
   copyBtn.onclick = async () => {
     try {
       await navigator.clipboard.writeText(turn.text || "");
-      copyBtn.textContent = "已复制 ✓";
-      setTimeout(() => { copyBtn.textContent = "复制原文"; }, 1400);
+      copyBtn.textContent = t("copiedBtn");
+      setTimeout(() => { copyBtn.textContent = t("copyBtn"); }, 1400);
     } catch (_e) {
-      copyBtn.textContent = "复制失败";
+      copyBtn.textContent = t("copyFail");
     }
   };
   footer.appendChild(copyBtn);
@@ -437,8 +832,9 @@ function buildTurnElement(turn, index) {
   if (turn.msg_id) {
     const queueBtn = document.createElement("button");
     queueBtn.className = "mini-btn";
-    queueBtn.textContent = "同步给 Gemini";
-    queueBtn.title = "加入队列，下次向 Gemini 发言时自动带入此轮原文";
+    queueBtn.type = "button";
+    queueBtn.textContent = t("queueBtn");
+    queueBtn.title = t("queueTip");
     queueBtn.onclick = async () => {
       try {
         await callTool("codex_dialogue_mark_synced", {
@@ -446,11 +842,11 @@ function buildTurnElement(turn, index) {
           msg_id: turn.msg_id,
           action: "queue_sync",
         });
-        queueBtn.textContent = "已排队 ✓";
+        queueBtn.textContent = t("queuedBtn");
         pollState();
-        setTimeout(() => { queueBtn.textContent = "同步给 Gemini"; }, 1800);
+        setTimeout(() => { queueBtn.textContent = t("queueBtn"); }, 1800);
       } catch (_e) {
-        queueBtn.textContent = "同步失败";
+        queueBtn.textContent = t("queueFail");
       }
     };
     footer.appendChild(queueBtn);
@@ -460,28 +856,28 @@ function buildTurnElement(turn, index) {
   if (caps.updateModelContext) {
     const quoteBtn = document.createElement("button");
     quoteBtn.className = "mini-btn";
-    quoteBtn.textContent = "引用给 Gemini";
+    quoteBtn.type = "button";
+    quoteBtn.textContent = t("quoteBtn");
     quoteBtn.onclick = async () => {
       try {
-        const tag = turn.msg_id ? `Codex ${turn.msg_id}` : `右侧 Codex 第 ${index + 1} 轮`;
+        const tag = turn.msg_id ? `Codex ${turn.msg_id}` : t("quoteTurnTag", index + 1);
         await app.updateModelContext({
           content: [{
             type: "text",
-            text: `[用户引用自 ${tag} 回复]\n${turn.text || ""}`,
+            text: `${t("quotePrefix", tag)}\n${turn.text || ""}`,
           }],
         });
         if (turn.msg_id) {
-          // Mark msg_id as already synced to prevent duplicate injection
           callTool("codex_dialogue_mark_synced", {
             ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
             msg_id: turn.msg_id,
             action: "mark_synced",
           }).catch(() => {});
         }
-        quoteBtn.textContent = "已挂载(自动去重) ✓";
-        setTimeout(() => { quoteBtn.textContent = "引用给 Gemini"; }, 1800);
+        quoteBtn.textContent = t("quotedBtn");
+        setTimeout(() => { quoteBtn.textContent = t("quoteBtn"); }, 1800);
       } catch (_e) {
-        quoteBtn.textContent = "挂载失败";
+        quoteBtn.textContent = t("quoteFail");
       }
     };
     footer.appendChild(quoteBtn);
@@ -489,6 +885,15 @@ function buildTurnElement(turn, index) {
 
   card.appendChild(footer);
   return card;
+}
+
+function rerenderAllTurns() {
+  const turnsEl = el("turns-slot");
+  if (!clientTurnsCache.length) return;
+  turnsEl.innerHTML = "";
+  clientTurnsCache.forEach((item) => {
+    turnsEl.appendChild(buildTurnElement(item.turn, item.idx));
+  });
 }
 
 function resetLiveCard() {
@@ -505,9 +910,9 @@ function ensureLiveCard() {
   const liveEl = el("streaming-slot");
   liveEl.innerHTML =
     `<div class="turn-codex streaming">` +
-    `<div class="turn-header"><span class="dot running"></span><strong>Codex（流式输出中）</strong>` +
+    `<div class="turn-header"><span class="dot running"></span><strong>${escapeHtml(t("codexStreaming"))}</strong>` +
     `<span id="live-step-badge" class="badge">running</span></div>` +
-    `<details id="live-reasoning-box" class="reasoning-box" style="display:none"><summary>思考中...</summary><div id="live-reasoning-text" class="reasoning-text"></div></details>` +
+    `<details id="live-reasoning-box" class="reasoning-box" style="display:none"><summary>${escapeHtml(t("thinking"))}</summary><div id="live-reasoning-text" class="reasoning-text"></div></details>` +
     `<div id="live-md-body" class="md-body"><div id="live-stable-blocks"></div><div id="live-tail-block"></div></div>` +
     `</div>`;
   liveCardMounted = true;
@@ -538,20 +943,18 @@ function updateLiveStreamingView(stepLabel) {
   if (!stableContainer || !tailContainer) return;
 
   if (!clientStreamText) {
-    tailContainer.innerHTML = `<span style="color:var(--fg-2)">${escapeHtml(step || "Codex 正在思考...")}</span>`;
+    tailContainer.innerHTML = `<span style="color:var(--fg-2)">${escapeHtml(step || t("thinkingWaiting"))}</span>`;
     return;
   }
 
-  // Hide raw <board_update> block while Codex is streaming it at the end of a reply
   const boardTagPos = clientStreamText.search(/<board_update>/i);
   const visibleStreamText = boardTagPos >= 0
-    ? clientStreamText.slice(0, boardTagPos).trimEnd() + "\n\n*(正在更新共享科研共识白板...)*"
+    ? clientStreamText.slice(0, boardTagPos).trimEnd() + "\n\n" + t("boardUpdating")
     : clientStreamText;
 
   const blocks = splitTopLevelBlocks(visibleStreamText);
   const stableCount = Math.max(0, blocks.length - 1);
 
-  // Append newly finalized blocks ONCE (cached forever for this turn!)
   while (renderedStableBlockCount < stableCount) {
     const div = document.createElement("div");
     div.innerHTML = renderMarkdownWithLatex(blocks[renderedStableBlockCount]);
@@ -559,7 +962,6 @@ function updateLiveStreamingView(stepLabel) {
     renderedStableBlockCount++;
   }
 
-  // Only re-render the single actively-growing tail paragraph
   const tailText = blocks[blocks.length - 1] || "";
   if (tailText !== lastRenderedTail) {
     lastRenderedTail = tailText;
@@ -567,8 +969,18 @@ function updateLiveStreamingView(stepLabel) {
   }
 }
 
-function applyState(state) {
+function scrollToBottom(smooth = false) {
   const streamEl = el("stream");
+  if (smooth) {
+    streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: "smooth" });
+  } else {
+    streamEl.scrollTop = streamEl.scrollHeight;
+  }
+  isPinnedToBottom = true;
+  el("scroll-bottom-btn").classList.remove("visible");
+}
+
+function applyState(state) {
   const turnsEl = el("turns-slot");
   const emptyEl = el("empty-state");
   const sess = state?.session;
@@ -576,6 +988,7 @@ function applyState(state) {
   if (!sess) {
     emptyEl.style.display = "block";
     turnsEl.innerHTML = "";
+    clientTurnsCache = [];
     resetLiveCard();
     return;
   }
@@ -586,18 +999,25 @@ function applyState(state) {
     clientConvId = sess.conversation_id;
     clientTurnsEpoch = sess.turns_epoch ?? 1;
     turnsEl.innerHTML = "";
+    clientTurnsCache = [];
     const base = sess.turns_base_idx || 0;
     const turns = sess.turns || [];
-    turns.forEach((t, i) => turnsEl.appendChild(buildTurnElement(t, base + i)));
+    turns.forEach((turn, i) => {
+      clientTurnsCache.push({ turn, idx: base + i });
+      turnsEl.appendChild(buildTurnElement(turn, base + i));
+    });
     clientTotalTurns = sess.total_turns ?? (base + turns.length);
-    if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+    if (isPinnedToBottom) scrollToBottom();
   } else {
     const newTurns = sess.turns || [];
     if (newTurns.length > 0) {
       const base = sess.turns_base_idx ?? clientTotalTurns;
-      newTurns.forEach((t, i) => turnsEl.appendChild(buildTurnElement(t, base + i)));
+      newTurns.forEach((turn, i) => {
+        clientTurnsCache.push({ turn, idx: base + i });
+        turnsEl.appendChild(buildTurnElement(turn, base + i));
+      });
       clientTotalTurns = sess.total_turns ?? (base + newTurns.length);
-      if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+      if (isPinnedToBottom) scrollToBottom();
     }
   }
 
@@ -626,14 +1046,14 @@ function applyState(state) {
   }
 
   updateLiveStreamingView(sess.streaming_step);
-  if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+  if (isPinnedToBottom) scrollToBottom();
 }
 
 async function callTool(name, args = {}) {
   const res = await app.callServerTool({ name, arguments: args });
   const sc = res?.structuredContent || {};
   if (res?.isError || sc.error) {
-    throw new Error(sc.error || res?.content?.[0]?.text || `工具调用失败: ${name}`);
+    throw new Error(sc.error || res?.content?.[0]?.text || t("toolErr", name));
   }
   return sc;
 }
@@ -677,14 +1097,14 @@ async function refreshBoardDrawer() {
     const data = await callTool("codex_dialogue_board", selectedConvId ? { conversation_id: selectedConvId } : {});
     loadedBoardRev = data.board_rev ?? 0;
     loadedBoardConvId = data.conversation_id || selectedConvId;
-    el("board-rev-label").textContent = `共享科研共识白板 · rev ${loadedBoardRev}`;
+    el("board-rev-label").textContent = t("boardTitleRev", loadedBoardRev);
     el("board-rev-label").title = data.board_path || "";
     el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
     if (!boardEditMode) {
       el("board-editor").value = data.board_text || "";
     }
   } catch (err) {
-    el("board-preview").textContent = `加载白板失败：${err.message || err}`;
+    el("board-preview").textContent = t("boardLoadErr", err.message || err);
   }
 }
 
@@ -693,67 +1113,52 @@ async function loadMeta() {
   metaLoaded = true;
   try {
     const meta = await callTool("codex_dialogue_meta", {});
-    const modelSel = el("model-select");
-    const models = meta?.models?.models || [];
-    if (models.length) {
-      modelSel.innerHTML = `<option value="">默认模型</option>`;
-      for (const m of models) {
-        const id = m.id || m.slug;
-        if (!id) continue;
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = m.display_name && m.display_name !== id ? `${m.display_name}` : id;
-        modelSel.appendChild(opt);
-      }
-      if (lastState?.session?.model) modelSel.value = lastState.session.model;
-    }
-
-    const q = meta?.quota || {};
-    const qBadge = el("quota-badge");
-    if (q.available && q.primary) {
-      const rem5h = Math.max(0, 100 - Math.round(q.primary.used_percent || 0));
-      const remWk = q.secondary ? Math.max(0, 100 - Math.round(q.secondary.used_percent || 0)) : null;
-      qBadge.textContent = remWk !== null ? `额度 5h:${rem5h}% · 周:${remWk}%` : `额度 5h:${rem5h}%`;
-    } else if (q.plan_type) {
-      qBadge.textContent = `订阅: ${q.plan_type}`;
-    } else {
-      qBadge.textContent = "Codex 官方直连";
-    }
+    cachedModels = meta?.models?.models || [];
+    cachedQuota = meta?.quota || {};
+    renderModelOptions();
+    renderQuotaDisplay();
+    if (lastState) renderTopbar(lastState);
   } catch (_e) {
-    el("quota-badge").textContent = "Codex 官方直连";
+    cachedQuota = {};
+    renderQuotaDisplay();
   }
+}
+
+function autoResizeInput() {
+  const inputEl = el("panel-input");
+  inputEl.style.height = "38px";
+  const next = Math.min(132, Math.max(38, inputEl.scrollHeight));
+  inputEl.style.height = `${next}px`;
 }
 
 function wireEvents() {
   const streamEl = el("stream");
+  const scrollBtn = el("scroll-bottom-btn");
   streamEl.addEventListener("scroll", () => {
     const gap = streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight;
     isPinnedToBottom = gap < 48;
+    scrollBtn.classList.toggle("visible", !isPinnedToBottom && streamEl.scrollHeight > streamEl.clientHeight + 60);
   });
+  scrollBtn.addEventListener("click", () => scrollToBottom(true));
 
-  el("conv-select").addEventListener("change", (e) => {
-    selectedConvId = e.target.value || null;
-    clientConvId = null;
-    clientTurnsEpoch = -1;
-    clientTotalTurns = 0;
-    clientStreamSeq = -1;
-    pollState();
-  });
-
-  el("agent-toggle").addEventListener("click", async () => {
+  // Route segmented switcher
+  const switchAgent = async (target) => {
+    if (lastState?.session?.active_agent === target) return;
     try {
-      const next = lastState?.session?.active_agent === "codex" ? "gemini" : "codex";
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        active_agent: next,
+        active_agent: target,
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "切换失败";
+      flashStatus(err.message || "Error");
     }
-  });
+  };
+  el("route-gemini").addEventListener("click", () => switchAgent("gemini"));
+  el("route-codex").addEventListener("click", () => switchAgent("codex"));
 
-  el("sandbox-toggle").addEventListener("click", async () => {
+  // Quick sandbox chip toggle
+  el("sandbox-chip").addEventListener("click", async () => {
     try {
       const next = lastState?.session?.sandbox === "workspace-write" ? "read-only" : "workspace-write";
       await callTool("codex_dialogue_config", {
@@ -762,10 +1167,48 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "权限切换失败";
+      flashStatus(err.message || "Error");
     }
   });
 
+  // Sub-bar chips open settings drawer
+  el("model-chip").addEventListener("click", () => toggleSettingsDrawer());
+  el("sync-chip").addEventListener("click", () => toggleSettingsDrawer());
+  el("cwd-chip").addEventListener("click", () => toggleSettingsDrawer(true));
+  el("settings-toggle").addEventListener("click", () => toggleSettingsDrawer());
+  el("board-toggle").addEventListener("click", () => toggleBoardDrawer());
+  el("board-close-btn").addEventListener("click", () => toggleBoardDrawer(false));
+
+  // Language quick toggle & settings buttons
+  el("lang-toggle").addEventListener("click", () => setUiLanguage(activeLang === "zh" ? "en" : "zh"));
+  el("lang-en-btn").addEventListener("click", () => setUiLanguage("en"));
+  el("lang-zh-btn").addEventListener("click", () => setUiLanguage("zh"));
+
+  // Session switcher
+  el("conv-select").addEventListener("change", (e) => {
+    selectedConvId = e.target.value || null;
+    clientConvId = null;
+    clientTurnsEpoch = -1;
+    clientTotalTurns = 0;
+    clientTurnsCache = [];
+    clientStreamSeq = -1;
+    pollState();
+  });
+
+  // Sandbox select in settings
+  el("sandbox-select").addEventListener("change", async (e) => {
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        sandbox: e.target.value,
+      });
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Sync mode select
   el("sync-mode-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
@@ -774,89 +1217,11 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "切换同步策略失败";
+      flashStatus(err.message || "Error");
     }
   });
 
-  el("board-toggle").addEventListener("click", () => {
-    const drawer = el("board-drawer");
-    const isOpen = drawer.classList.toggle("open");
-    if (isOpen) {
-      boardEditMode = false;
-      el("board-preview").style.display = "block";
-      el("board-editor").style.display = "none";
-      el("board-save-btn").style.display = "none";
-      el("board-edit-btn").textContent = "编辑";
-      refreshBoardDrawer();
-    }
-  });
-
-  el("board-edit-btn").addEventListener("click", () => {
-    boardEditMode = !boardEditMode;
-    el("board-preview").style.display = boardEditMode ? "none" : "block";
-    el("board-editor").style.display = boardEditMode ? "block" : "none";
-    el("board-save-btn").style.display = boardEditMode ? "inline-block" : "none";
-    el("board-edit-btn").textContent = boardEditMode ? "预览" : "编辑";
-    if (boardEditMode) el("board-editor").focus();
-  });
-
-  el("board-save-btn").addEventListener("click", async () => {
-    try {
-      const data = await callTool("codex_dialogue_board", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        board_text: el("board-editor").value,
-      });
-      boardEditMode = false;
-      loadedBoardRev = data.board_rev ?? loadedBoardRev;
-      el("board-rev-label").textContent = `共享科研共识白板 · rev ${loadedBoardRev}`;
-      el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
-      el("board-preview").style.display = "block";
-      el("board-editor").style.display = "none";
-      el("board-save-btn").style.display = "none";
-      el("board-edit-btn").textContent = "编辑";
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "保存白板失败";
-    }
-  });
-
-  // Independent Codex working directory drawer
-  el("cwd-toggle").addEventListener("click", () => {
-    const bar = el("cwd-bar");
-    const isOpen = bar.classList.toggle("open");
-    if (isOpen) {
-      el("cwd-input").value = lastState?.session?.codex_cwd || lastState?.session?.effective_cwd || "";
-      el("cwd-input").focus();
-    }
-  });
-
-  el("cwd-apply-btn").addEventListener("click", async () => {
-    const val = el("cwd-input").value.trim();
-    try {
-      await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        codex_cwd: val,
-      });
-      el("cwd-bar").classList.remove("open");
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "目录无效";
-    }
-  });
-
-  el("cwd-reset-btn").addEventListener("click", async () => {
-    try {
-      await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        codex_cwd: "",
-      });
-      el("cwd-bar").classList.remove("open");
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "重置失败";
-    }
-  });
-
+  // Model & effort selects
   el("model-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
@@ -877,7 +1242,35 @@ function wireEvents() {
     } catch (_e) {}
   });
 
-  el("reset-thread-btn").addEventListener("click", async () => {
+  // CWD apply & reset
+  el("cwd-apply-btn").addEventListener("click", async () => {
+    const val = el("cwd-input").value.trim();
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        codex_cwd: val,
+      });
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  el("cwd-reset-btn").addEventListener("click", async () => {
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        codex_cwd: "",
+      });
+      el("cwd-input").value = lastState?.session?.cwd || "";
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // New Codex thread (both quick "+" and settings button)
+  const resetThread = async () => {
     try {
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
@@ -885,10 +1278,13 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "重置失败";
+      flashStatus(err.message || "Error");
     }
-  });
+  };
+  el("reset-thread-btn").addEventListener("click", resetThread);
+  el("new-thread-quick").addEventListener("click", resetThread);
 
+  // Cancel button
   el("cancel-btn").addEventListener("click", async () => {
     try {
       await callTool("codex_dialogue_cancel", selectedConvId ? { conversation_id: selectedConvId } : {});
@@ -896,7 +1292,40 @@ function wireEvents() {
     } catch (_e) {}
   });
 
+  // Consensus Board editor
+  el("board-edit-btn").addEventListener("click", () => {
+    boardEditMode = !boardEditMode;
+    el("board-preview").style.display = boardEditMode ? "none" : "block";
+    el("board-editor").style.display = boardEditMode ? "block" : "none";
+    el("board-save-btn").style.display = boardEditMode ? "inline-block" : "none";
+    el("board-edit-btn").textContent = boardEditMode ? t("previewBtn") : t("editBtn");
+    if (boardEditMode) el("board-editor").focus();
+  });
+
+  el("board-save-btn").addEventListener("click", async () => {
+    try {
+      const data = await callTool("codex_dialogue_board", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        board_text: el("board-editor").value,
+      });
+      boardEditMode = false;
+      loadedBoardRev = data.board_rev ?? loadedBoardRev;
+      el("board-rev-label").textContent = t("boardTitleRev", loadedBoardRev);
+      el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
+      el("board-preview").style.display = "block";
+      el("board-editor").style.display = "none";
+      el("board-save-btn").style.display = "none";
+      el("board-edit-btn").textContent = t("editBtn");
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Composer input + auto-resize
   const inputEl = el("panel-input");
+  inputEl.addEventListener("input", autoResizeInput);
+
   const sendNow = async () => {
     const text = inputEl.value.trim();
     if (!text || sendInFlight || lastState?.session?.status === "running") return;
@@ -909,9 +1338,10 @@ function wireEvents() {
         text,
       });
       inputEl.value = "";
+      autoResizeInput();
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "发送失败";
+      flashStatus(err.message || "Error");
     } finally {
       sendInFlight = false;
       el("send-btn").disabled = lastState?.session?.status === "running";
@@ -944,6 +1374,12 @@ app.ontoolresult = (result) => {
 };
 
 async function boot() {
+  try {
+    const saved = window.localStorage?.getItem("codex_dialogue_lang");
+    if (saved === "en" || saved === "zh" || saved === "auto") uiLangPref = saved;
+  } catch (_e) {}
+  activeLang = resolveLang(uiLangPref);
+  applyStaticTranslations();
   wireEvents();
   await app.connect();
   applyTheme(app.getHostContext());

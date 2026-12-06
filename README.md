@@ -18,8 +18,9 @@
 1. **Zero-Paraphrase, Non-Blocking Routing (`PreInvocation` Hook)**
    - Address Codex directly from Antigravity's native chat box with `@codex`, `>codex`, or `switch to codex, ...`. The hook intercepts the prompt **before Gemini is invoked** and dispatches it asynchronously in ~40 ms (zero Gemini paraphrasing, zero Gemini tokens).
    - **Sticky routing & concurrent switching**: Follow-up messages stay routed to Codex automatically. While Codex is thinking or streaming in the background, you can switch back to Gemini at any time (`@gemini`, `>gemini`, or `switch to gemini, ...`) **without interrupting Codex**.
-2. **Real-Time Streaming KaTeX MCP App Side Panel (SEP-1865 `aux_pane`)**
-   - Self-contained single-file MCP App built on official `@modelcontextprotocol/ext-apps`, `marked`, and `KaTeX`, automatically adapting to Antigravity's light/dark theme.
+2. **Real-Time Streaming KaTeX MCP App Side Panel (SEP-1865 `aux_pane`, Bilingual EN/中文)**
+   - Self-contained single-file MCP App built on official `@modelcontextprotocol/ext-apps`, `marked`, and `KaTeX`, automatically adapting to Antigravity's light/dark theme and locale (with one-click persistent **`EN / 中`** switching).
+   - **Clean 2-row compact header + collapsible Settings Grid & Consensus Board drawers** + viewport-locked **fixed bottom composer** with auto-expanding input and floating scroll-to-bottom control.
    - **Incremental delta polling** (transfers only new characters, consuming zero main-model tokens) + **paragraph-cached KaTeX streaming** supporting `$$...$$`, `$...$`, `\[...\]`, `\(...\)`, collapsible reasoning traces, independent cancellation, one-click raw copy, and deduplicated quoting back to Gemini (`updateModelContext`).
 3. **Three-Tier Memory Architecture (Respects Native Auto-Compaction)**
    - **Tier 1 — Independent Native Memory**: Gemini (Antigravity native) and Codex (`codex app-server` persistent threads + native `model_auto_compact_token_limit` auto-compaction) each manage their own memory and Prompt Cache. The plugin passively listens for official `thread/compacted` notifications without fighting native compaction.
@@ -61,7 +62,7 @@ chmod +x install.sh
 ```
 
 Antigravity Desktop automatically discovers the plugin under `~/.gemini/config/plugins/codex-dialogue/` (no restart required):
-1. Open the right auxiliary pane **`+` → `Codex 对话`**.
+1. Open the right auxiliary pane **`+` → `Codex Dialogue`**.
 2. Type `@codex <your question>` or `>codex <your question>` in the main chat box.
 
 ---
@@ -72,12 +73,13 @@ Antigravity Desktop automatically discovers the plugin under `~/.gemini/config/p
 | :--- | :--- | :--- |
 | **Switch to Codex & ask** | `@codex ...` / `>codex ...` / `switch to codex, ...` | Or type directly in the side-panel composer |
 | **Continue talking to Codex** | Send normal messages (sticky routing, 0 Gemini calls) | Live streaming KaTeX + reasoning trace |
-| **Switch back to Gemini (non-disruptive)** | `@gemini ...` / `>gemini ...` / `switch to gemini, ...` | Click top routing pill (never cancels Codex) |
-| **Sync latest turn on demand** | `@codex +sync ...` / `@gemini +sync ...` | Click `引用给 Gemini` (deduplicated) or `同步给 Gemini` |
-| **Cancel running Codex turn** | `@codex:cancel` / `>codex:cancel` | Click red `中断生成` button |
-| **Toggle code write / read-only** | `@codex:code ...` / `@codex:read ...` | Click top permission pill |
-| **Set independent Codex workspace** | `@codex:cwd /path` (`@codex:cwd default` to follow Gemini) | Click `目录: 跟随(...)` button |
-| **View / edit shared consensus board** | Ask either model to update the consensus board | Click `共识白板` drawer to preview or edit |
+| **Switch back to Gemini (non-disruptive)** | `@gemini ...` / `>gemini ...` / `switch to gemini, ...` | Click top `Gemini / Codex` segmented toggle (never cancels Codex) |
+| **Sync latest turn on demand** | `@codex +sync ...` / `@gemini +sync ...` | Click `Quote to Gemini` (deduplicated) or `Queue for Gemini` |
+| **Cancel running Codex turn** | `@codex:cancel` / `>codex:cancel` | Click red `■ Stop` button |
+| **Toggle code write / read-only** | `@codex:code ...` / `@codex:read ...` | Click `Read-only / Write` status chip or open `⚙` Settings |
+| **Set independent Codex workspace** | `@codex:cwd /path` (`@codex:cwd default` to follow Gemini) | Open `⚙` Settings → `Codex Working Directory` |
+| **View / edit shared consensus board** | Ask either model to update the consensus board | Click `Board` drawer to preview or edit |
+| **Switch panel language (EN / 简体中文)** | — | Click `EN / 中` button in the top-right bar (persisted) |
 
 ---
 

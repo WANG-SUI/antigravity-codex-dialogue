@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Codex 对话</title>
+  <title>Codex Dialogue</title>
   <style>
 @font-face{font-family:KaTeX_AMS;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_AMS-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_AMS-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_AMS-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Caligraphic;font-style:normal;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Bold.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Bold.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Bold.ttf) format("truetype")}@font-face{font-family:KaTeX_Caligraphic;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Caligraphic-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Fraktur;font-style:normal;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Bold.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Bold.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Bold.ttf) format("truetype")}@font-face{font-family:KaTeX_Fraktur;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Fraktur-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Main;font-style:normal;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Bold.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Bold.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Bold.ttf) format("truetype")}@font-face{font-family:KaTeX_Main;font-style:italic;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-BoldItalic.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-BoldItalic.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-BoldItalic.ttf) format("truetype")}@font-face{font-family:KaTeX_Main;font-style:italic;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Italic.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Italic.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Italic.ttf) format("truetype")}@font-face{font-family:KaTeX_Main;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Math;font-style:italic;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-BoldItalic.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-BoldItalic.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-BoldItalic.ttf) format("truetype")}@font-face{font-family:KaTeX_Math;font-style:italic;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Math-Italic.ttf) format("truetype")}@font-face{font-family:"KaTeX_SansSerif";font-style:normal;font-weight:700;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Bold.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Bold.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Bold.ttf) format("truetype")}@font-face{font-family:"KaTeX_SansSerif";font-style:italic;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Italic.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Italic.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Italic.ttf) format("truetype")}@font-face{font-family:"KaTeX_SansSerif";font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_SansSerif-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Script;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Script-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Script-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Script-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Size1;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size1-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size1-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size1-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Size2;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size2-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size2-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size2-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Size3;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size3-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size3-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size3-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Size4;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size4-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size4-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Size4-Regular.ttf) format("truetype")}@font-face{font-family:KaTeX_Typewriter;font-style:normal;font-weight:400;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Typewriter-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Typewriter-Regular.woff) format("woff"),url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Typewriter-Regular.ttf) format("truetype")}.katex{font:normal 1.21em KaTeX_Main,Times New Roman,serif;line-height:1.2;text-indent:0;text-rendering:auto}.katex *{-ms-high-contrast-adjust:none!important;border-color:currentColor}.katex .katex-version:after{content:"0.16.11"}.katex .katex-mathml{clip:rect(1px,1px,1px,1px);border:0;height:1px;overflow:hidden;padding:0;position:absolute;width:1px}.katex .katex-html>.newline{display:block}.katex .base{position:relative;white-space:nowrap;width:-webkit-min-content;width:-moz-min-content;width:min-content}.katex .base,.katex .strut{display:inline-block}.katex .textbf{font-weight:700}.katex .textit{font-style:italic}.katex .textrm{font-family:KaTeX_Main}.katex .textsf{font-family:KaTeX_SansSerif}.katex .texttt{font-family:KaTeX_Typewriter}.katex .mathnormal{font-family:KaTeX_Math;font-style:italic}.katex .mathit{font-family:KaTeX_Main;font-style:italic}.katex .mathrm{font-style:normal}.katex .mathbf{font-family:KaTeX_Main;font-weight:700}.katex .boldsymbol{font-family:KaTeX_Math;font-style:italic;font-weight:700}.katex .amsrm,.katex .mathbb,.katex .textbb{font-family:KaTeX_AMS}.katex .mathcal{font-family:KaTeX_Caligraphic}.katex .mathfrak,.katex .textfrak{font-family:KaTeX_Fraktur}.katex .mathboldfrak,.katex .textboldfrak{font-family:KaTeX_Fraktur;font-weight:700}.katex .mathtt{font-family:KaTeX_Typewriter}.katex .mathscr,.katex .textscr{font-family:KaTeX_Script}.katex .mathsf,.katex .textsf{font-family:KaTeX_SansSerif}.katex .mathboldsf,.katex .textboldsf{font-family:KaTeX_SansSerif;font-weight:700}.katex .mathitsf,.katex .textitsf{font-family:KaTeX_SansSerif;font-style:italic}.katex .mainrm{font-family:KaTeX_Main;font-style:normal}.katex .vlist-t{border-collapse:collapse;display:inline-table;table-layout:fixed}.katex .vlist-r{display:table-row}.katex .vlist{display:table-cell;position:relative;vertical-align:bottom}.katex .vlist>span{display:block;height:0;position:relative}.katex .vlist>span>span{display:inline-block}.katex .vlist>span>.pstrut{overflow:hidden;width:0}.katex .vlist-t2{margin-right:-2px}.katex .vlist-s{display:table-cell;font-size:1px;min-width:2px;vertical-align:bottom;width:2px}.katex .vbox{align-items:baseline;display:inline-flex;flex-direction:column}.katex .hbox{width:100%}.katex .hbox,.katex .thinbox{display:inline-flex;flex-direction:row}.katex .thinbox{max-width:0;width:0}.katex .msupsub{text-align:left}.katex .mfrac>span>span{text-align:center}.katex .mfrac .frac-line{border-bottom-style:solid;display:inline-block;width:100%}.katex .hdashline,.katex .hline,.katex .mfrac .frac-line,.katex .overline .overline-line,.katex .rule,.katex .underline .underline-line{min-height:1px}.katex .mspace{display:inline-block}.katex .clap,.katex .llap,.katex .rlap{position:relative;width:0}.katex .clap>.inner,.katex .llap>.inner,.katex .rlap>.inner{position:absolute}.katex .clap>.fix,.katex .llap>.fix,.katex .rlap>.fix{display:inline-block}.katex .llap>.inner{right:0}.katex .clap>.inner,.katex .rlap>.inner{left:0}.katex .clap>.inner>span{margin-left:-50%;margin-right:50%}.katex .rule{border:0 solid;display:inline-block;position:relative}.katex .hline,.katex .overline .overline-line,.katex .underline .underline-line{border-bottom-style:solid;display:inline-block;width:100%}.katex .hdashline{border-bottom-style:dashed;display:inline-block;width:100%}.katex .sqrt>.root{margin-left:.2777777778em;margin-right:-.5555555556em}.katex .fontsize-ensurer.reset-size1.size1,.katex .sizing.reset-size1.size1{font-size:1em}.katex .fontsize-ensurer.reset-size1.size2,.katex .sizing.reset-size1.size2{font-size:1.2em}.katex .fontsize-ensurer.reset-size1.size3,.katex .sizing.reset-size1.size3{font-size:1.4em}.katex .fontsize-ensurer.reset-size1.size4,.katex .sizing.reset-size1.size4{font-size:1.6em}.katex .fontsize-ensurer.reset-size1.size5,.katex .sizing.reset-size1.size5{font-size:1.8em}.katex .fontsize-ensurer.reset-size1.size6,.katex .sizing.reset-size1.size6{font-size:2em}.katex .fontsize-ensurer.reset-size1.size7,.katex .sizing.reset-size1.size7{font-size:2.4em}.katex .fontsize-ensurer.reset-size1.size8,.katex .sizing.reset-size1.size8{font-size:2.88em}.katex .fontsize-ensurer.reset-size1.size9,.katex .sizing.reset-size1.size9{font-size:3.456em}.katex .fontsize-ensurer.reset-size1.size10,.katex .sizing.reset-size1.size10{font-size:4.148em}.katex .fontsize-ensurer.reset-size1.size11,.katex .sizing.reset-size1.size11{font-size:4.976em}.katex .fontsize-ensurer.reset-size2.size1,.katex .sizing.reset-size2.size1{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size2.size2,.katex .sizing.reset-size2.size2{font-size:1em}.katex .fontsize-ensurer.reset-size2.size3,.katex .sizing.reset-size2.size3{font-size:1.1666666667em}.katex .fontsize-ensurer.reset-size2.size4,.katex .sizing.reset-size2.size4{font-size:1.3333333333em}.katex .fontsize-ensurer.reset-size2.size5,.katex .sizing.reset-size2.size5{font-size:1.5em}.katex .fontsize-ensurer.reset-size2.size6,.katex .sizing.reset-size2.size6{font-size:1.6666666667em}.katex .fontsize-ensurer.reset-size2.size7,.katex .sizing.reset-size2.size7{font-size:2em}.katex .fontsize-ensurer.reset-size2.size8,.katex .sizing.reset-size2.size8{font-size:2.4em}.katex .fontsize-ensurer.reset-size2.size9,.katex .sizing.reset-size2.size9{font-size:2.88em}.katex .fontsize-ensurer.reset-size2.size10,.katex .sizing.reset-size2.size10{font-size:3.4566666667em}.katex .fontsize-ensurer.reset-size2.size11,.katex .sizing.reset-size2.size11{font-size:4.1466666667em}.katex .fontsize-ensurer.reset-size3.size1,.katex .sizing.reset-size3.size1{font-size:.7142857143em}.katex .fontsize-ensurer.reset-size3.size2,.katex .sizing.reset-size3.size2{font-size:.8571428571em}.katex .fontsize-ensurer.reset-size3.size3,.katex .sizing.reset-size3.size3{font-size:1em}.katex .fontsize-ensurer.reset-size3.size4,.katex .sizing.reset-size3.size4{font-size:1.1428571429em}.katex .fontsize-ensurer.reset-size3.size5,.katex .sizing.reset-size3.size5{font-size:1.2857142857em}.katex .fontsize-ensurer.reset-size3.size6,.katex .sizing.reset-size3.size6{font-size:1.4285714286em}.katex .fontsize-ensurer.reset-size3.size7,.katex .sizing.reset-size3.size7{font-size:1.7142857143em}.katex .fontsize-ensurer.reset-size3.size8,.katex .sizing.reset-size3.size8{font-size:2.0571428571em}.katex .fontsize-ensurer.reset-size3.size9,.katex .sizing.reset-size3.size9{font-size:2.4685714286em}.katex .fontsize-ensurer.reset-size3.size10,.katex .sizing.reset-size3.size10{font-size:2.9628571429em}.katex .fontsize-ensurer.reset-size3.size11,.katex .sizing.reset-size3.size11{font-size:3.5542857143em}.katex .fontsize-ensurer.reset-size4.size1,.katex .sizing.reset-size4.size1{font-size:.625em}.katex .fontsize-ensurer.reset-size4.size2,.katex .sizing.reset-size4.size2{font-size:.75em}.katex .fontsize-ensurer.reset-size4.size3,.katex .sizing.reset-size4.size3{font-size:.875em}.katex .fontsize-ensurer.reset-size4.size4,.katex .sizing.reset-size4.size4{font-size:1em}.katex .fontsize-ensurer.reset-size4.size5,.katex .sizing.reset-size4.size5{font-size:1.125em}.katex .fontsize-ensurer.reset-size4.size6,.katex .sizing.reset-size4.size6{font-size:1.25em}.katex .fontsize-ensurer.reset-size4.size7,.katex .sizing.reset-size4.size7{font-size:1.5em}.katex .fontsize-ensurer.reset-size4.size8,.katex .sizing.reset-size4.size8{font-size:1.8em}.katex .fontsize-ensurer.reset-size4.size9,.katex .sizing.reset-size4.size9{font-size:2.16em}.katex .fontsize-ensurer.reset-size4.size10,.katex .sizing.reset-size4.size10{font-size:2.5925em}.katex .fontsize-ensurer.reset-size4.size11,.katex .sizing.reset-size4.size11{font-size:3.11em}.katex .fontsize-ensurer.reset-size5.size1,.katex .sizing.reset-size5.size1{font-size:.5555555556em}.katex .fontsize-ensurer.reset-size5.size2,.katex .sizing.reset-size5.size2{font-size:.6666666667em}.katex .fontsize-ensurer.reset-size5.size3,.katex .sizing.reset-size5.size3{font-size:.7777777778em}.katex .fontsize-ensurer.reset-size5.size4,.katex .sizing.reset-size5.size4{font-size:.8888888889em}.katex .fontsize-ensurer.reset-size5.size5,.katex .sizing.reset-size5.size5{font-size:1em}.katex .fontsize-ensurer.reset-size5.size6,.katex .sizing.reset-size5.size6{font-size:1.1111111111em}.katex .fontsize-ensurer.reset-size5.size7,.katex .sizing.reset-size5.size7{font-size:1.3333333333em}.katex .fontsize-ensurer.reset-size5.size8,.katex .sizing.reset-size5.size8{font-size:1.6em}.katex .fontsize-ensurer.reset-size5.size9,.katex .sizing.reset-size5.size9{font-size:1.92em}.katex .fontsize-ensurer.reset-size5.size10,.katex .sizing.reset-size5.size10{font-size:2.3044444444em}.katex .fontsize-ensurer.reset-size5.size11,.katex .sizing.reset-size5.size11{font-size:2.7644444444em}.katex .fontsize-ensurer.reset-size6.size1,.katex .sizing.reset-size6.size1{font-size:.5em}.katex .fontsize-ensurer.reset-size6.size2,.katex .sizing.reset-size6.size2{font-size:.6em}.katex .fontsize-ensurer.reset-size6.size3,.katex .sizing.reset-size6.size3{font-size:.7em}.katex .fontsize-ensurer.reset-size6.size4,.katex .sizing.reset-size6.size4{font-size:.8em}.katex .fontsize-ensurer.reset-size6.size5,.katex .sizing.reset-size6.size5{font-size:.9em}.katex .fontsize-ensurer.reset-size6.size6,.katex .sizing.reset-size6.size6{font-size:1em}.katex .fontsize-ensurer.reset-size6.size7,.katex .sizing.reset-size6.size7{font-size:1.2em}.katex .fontsize-ensurer.reset-size6.size8,.katex .sizing.reset-size6.size8{font-size:1.44em}.katex .fontsize-ensurer.reset-size6.size9,.katex .sizing.reset-size6.size9{font-size:1.728em}.katex .fontsize-ensurer.reset-size6.size10,.katex .sizing.reset-size6.size10{font-size:2.074em}.katex .fontsize-ensurer.reset-size6.size11,.katex .sizing.reset-size6.size11{font-size:2.488em}.katex .fontsize-ensurer.reset-size7.size1,.katex .sizing.reset-size7.size1{font-size:.4166666667em}.katex .fontsize-ensurer.reset-size7.size2,.katex .sizing.reset-size7.size2{font-size:.5em}.katex .fontsize-ensurer.reset-size7.size3,.katex .sizing.reset-size7.size3{font-size:.5833333333em}.katex .fontsize-ensurer.reset-size7.size4,.katex .sizing.reset-size7.size4{font-size:.6666666667em}.katex .fontsize-ensurer.reset-size7.size5,.katex .sizing.reset-size7.size5{font-size:.75em}.katex .fontsize-ensurer.reset-size7.size6,.katex .sizing.reset-size7.size6{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size7.size7,.katex .sizing.reset-size7.size7{font-size:1em}.katex .fontsize-ensurer.reset-size7.size8,.katex .sizing.reset-size7.size8{font-size:1.2em}.katex .fontsize-ensurer.reset-size7.size9,.katex .sizing.reset-size7.size9{font-size:1.44em}.katex .fontsize-ensurer.reset-size7.size10,.katex .sizing.reset-size7.size10{font-size:1.7283333333em}.katex .fontsize-ensurer.reset-size7.size11,.katex .sizing.reset-size7.size11{font-size:2.0733333333em}.katex .fontsize-ensurer.reset-size8.size1,.katex .sizing.reset-size8.size1{font-size:.3472222222em}.katex .fontsize-ensurer.reset-size8.size2,.katex .sizing.reset-size8.size2{font-size:.4166666667em}.katex .fontsize-ensurer.reset-size8.size3,.katex .sizing.reset-size8.size3{font-size:.4861111111em}.katex .fontsize-ensurer.reset-size8.size4,.katex .sizing.reset-size8.size4{font-size:.5555555556em}.katex .fontsize-ensurer.reset-size8.size5,.katex .sizing.reset-size8.size5{font-size:.625em}.katex .fontsize-ensurer.reset-size8.size6,.katex .sizing.reset-size8.size6{font-size:.6944444444em}.katex .fontsize-ensurer.reset-size8.size7,.katex .sizing.reset-size8.size7{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size8.size8,.katex .sizing.reset-size8.size8{font-size:1em}.katex .fontsize-ensurer.reset-size8.size9,.katex .sizing.reset-size8.size9{font-size:1.2em}.katex .fontsize-ensurer.reset-size8.size10,.katex .sizing.reset-size8.size10{font-size:1.4402777778em}.katex .fontsize-ensurer.reset-size8.size11,.katex .sizing.reset-size8.size11{font-size:1.7277777778em}.katex .fontsize-ensurer.reset-size9.size1,.katex .sizing.reset-size9.size1{font-size:.2893518519em}.katex .fontsize-ensurer.reset-size9.size2,.katex .sizing.reset-size9.size2{font-size:.3472222222em}.katex .fontsize-ensurer.reset-size9.size3,.katex .sizing.reset-size9.size3{font-size:.4050925926em}.katex .fontsize-ensurer.reset-size9.size4,.katex .sizing.reset-size9.size4{font-size:.462962963em}.katex .fontsize-ensurer.reset-size9.size5,.katex .sizing.reset-size9.size5{font-size:.5208333333em}.katex .fontsize-ensurer.reset-size9.size6,.katex .sizing.reset-size9.size6{font-size:.5787037037em}.katex .fontsize-ensurer.reset-size9.size7,.katex .sizing.reset-size9.size7{font-size:.6944444444em}.katex .fontsize-ensurer.reset-size9.size8,.katex .sizing.reset-size9.size8{font-size:.8333333333em}.katex .fontsize-ensurer.reset-size9.size9,.katex .sizing.reset-size9.size9{font-size:1em}.katex .fontsize-ensurer.reset-size9.size10,.katex .sizing.reset-size9.size10{font-size:1.2002314815em}.katex .fontsize-ensurer.reset-size9.size11,.katex .sizing.reset-size9.size11{font-size:1.4398148148em}.katex .fontsize-ensurer.reset-size10.size1,.katex .sizing.reset-size10.size1{font-size:.2410800386em}.katex .fontsize-ensurer.reset-size10.size2,.katex .sizing.reset-size10.size2{font-size:.2892960463em}.katex .fontsize-ensurer.reset-size10.size3,.katex .sizing.reset-size10.size3{font-size:.337512054em}.katex .fontsize-ensurer.reset-size10.size4,.katex .sizing.reset-size10.size4{font-size:.3857280617em}.katex .fontsize-ensurer.reset-size10.size5,.katex .sizing.reset-size10.size5{font-size:.4339440694em}.katex .fontsize-ensurer.reset-size10.size6,.katex .sizing.reset-size10.size6{font-size:.4821600771em}.katex .fontsize-ensurer.reset-size10.size7,.katex .sizing.reset-size10.size7{font-size:.5785920926em}.katex .fontsize-ensurer.reset-size10.size8,.katex .sizing.reset-size10.size8{font-size:.6943105111em}.katex .fontsize-ensurer.reset-size10.size9,.katex .sizing.reset-size10.size9{font-size:.8331726133em}.katex .fontsize-ensurer.reset-size10.size10,.katex .sizing.reset-size10.size10{font-size:1em}.katex .fontsize-ensurer.reset-size10.size11,.katex .sizing.reset-size10.size11{font-size:1.1996142719em}.katex .fontsize-ensurer.reset-size11.size1,.katex .sizing.reset-size11.size1{font-size:.2009646302em}.katex .fontsize-ensurer.reset-size11.size2,.katex .sizing.reset-size11.size2{font-size:.2411575563em}.katex .fontsize-ensurer.reset-size11.size3,.katex .sizing.reset-size11.size3{font-size:.2813504823em}.katex .fontsize-ensurer.reset-size11.size4,.katex .sizing.reset-size11.size4{font-size:.3215434084em}.katex .fontsize-ensurer.reset-size11.size5,.katex .sizing.reset-size11.size5{font-size:.3617363344em}.katex .fontsize-ensurer.reset-size11.size6,.katex .sizing.reset-size11.size6{font-size:.4019292605em}.katex .fontsize-ensurer.reset-size11.size7,.katex .sizing.reset-size11.size7{font-size:.4823151125em}.katex .fontsize-ensurer.reset-size11.size8,.katex .sizing.reset-size11.size8{font-size:.578778135em}.katex .fontsize-ensurer.reset-size11.size9,.katex .sizing.reset-size11.size9{font-size:.6945337621em}.katex .fontsize-ensurer.reset-size11.size10,.katex .sizing.reset-size11.size10{font-size:.8336012862em}.katex .fontsize-ensurer.reset-size11.size11,.katex .sizing.reset-size11.size11{font-size:1em}.katex .delimsizing.size1{font-family:KaTeX_Size1}.katex .delimsizing.size2{font-family:KaTeX_Size2}.katex .delimsizing.size3{font-family:KaTeX_Size3}.katex .delimsizing.size4{font-family:KaTeX_Size4}.katex .delimsizing.mult .delim-size1>span{font-family:KaTeX_Size1}.katex .delimsizing.mult .delim-size4>span{font-family:KaTeX_Size4}.katex .nulldelimiter{display:inline-block;width:.12em}.katex .delimcenter,.katex .op-symbol{position:relative}.katex .op-symbol.small-op{font-family:KaTeX_Size1}.katex .op-symbol.large-op{font-family:KaTeX_Size2}.katex .accent>.vlist-t,.katex .op-limits>.vlist-t{text-align:center}.katex .accent .accent-body{position:relative}.katex .accent .accent-body:not(.accent-full){width:0}.katex .overlay{display:block}.katex .mtable .vertical-separator{display:inline-block;min-width:1px}.katex .mtable .arraycolsep{display:inline-block}.katex .mtable .col-align-c>.vlist-t{text-align:center}.katex .mtable .col-align-l>.vlist-t{text-align:left}.katex .mtable .col-align-r>.vlist-t{text-align:right}.katex .svg-align{text-align:left}.katex svg{fill:currentColor;stroke:currentColor;fill-rule:nonzero;fill-opacity:1;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-dashoffset:0;stroke-opacity:1;display:block;height:inherit;position:absolute;width:100%}.katex svg path{stroke:none}.katex img{border-style:none;max-height:none;max-width:none;min-height:0;min-width:0}.katex .stretchy{display:block;overflow:hidden;position:relative;width:100%}.katex .stretchy:after,.katex .stretchy:before{content:""}.katex .hide-tail{overflow:hidden;position:relative;width:100%}.katex .halfarrow-left{left:0;overflow:hidden;position:absolute;width:50.2%}.katex .halfarrow-right{overflow:hidden;position:absolute;right:0;width:50.2%}.katex .brace-left{left:0;overflow:hidden;position:absolute;width:25.1%}.katex .brace-center{left:25%;overflow:hidden;position:absolute;width:50%}.katex .brace-right{overflow:hidden;position:absolute;right:0;width:25.1%}.katex .x-arrow-pad{padding:0 .5em}.katex .cd-arrow-pad{padding:0 .55556em 0 .27778em}.katex .mover,.katex .munder,.katex .x-arrow{text-align:center}.katex .boxpad{padding:0 .3em}.katex .fbox,.katex .fcolorbox{border:.04em solid;box-sizing:border-box}.katex .cancel-pad{padding:0 .2em}.katex .cancel-lap{margin-left:-.2em;margin-right:-.2em}.katex .sout{border-bottom-style:solid;border-bottom-width:.08em}.katex .angl{border-right:.049em solid;border-top:.049em solid;box-sizing:border-box;margin-right:.03889em}.katex .anglpad{padding:0 .03889em}.katex .eqn-num:before{content:"(" counter(katexEqnNo) ")";counter-increment:katexEqnNo}.katex .mml-eqn-num:before{content:"(" counter(mmlEqnNo) ")";counter-increment:mmlEqnNo}.katex .mtr-glue{width:50%}.katex .cd-vert-arrow{display:inline-block;position:relative}.katex .cd-label-left{display:inline-block;position:absolute;right:calc(50% + .3em);text-align:left}.katex .cd-label-right{display:inline-block;left:calc(50% + .3em);position:absolute;text-align:right}.katex-display{display:block;margin:1em 0;text-align:center}.katex-display>.katex{display:block;text-align:center;white-space:nowrap}.katex-display>.katex>.katex-html{display:block;position:relative}.katex-display>.katex>.katex-html>.tag{position:absolute;right:0}.katex-display.leqno>.katex>.katex-html>.tag{left:0;right:auto}.katex-display.fleqn>.katex{padding-left:2em;text-align:left}body{counter-reset:katexEqnNo mmlEqnNo}
 
@@ -32,47 +32,57 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
   height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
 .app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
-  height: 100vh;
   overflow: hidden;
+  background: var(--bg);
 }
 
-/* Header */
+/* ==================== COMPACT HEADER ==================== */
 .topbar {
   flex: 0 0 auto;
-  border-bottom: 1px solid var(--border);
+  z-index: 10;
   background: var(--bg-2);
-  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
 
-.topbar-row {
+.topbar-main {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  padding: 6px 10px;
+  min-height: 40px;
+  flex-wrap: nowrap;
 }
 
 .brand {
-  font-weight: 600;
+  font-weight: 700;
   font-size: 13px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-right: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  letter-spacing: -0.01em;
 }
 
 .dot {
@@ -81,6 +91,7 @@ html, body {
   border-radius: 50%;
   background: var(--ok);
   display: inline-block;
+  flex-shrink: 0;
 }
 .dot.running {
   background: var(--accent);
@@ -88,122 +99,302 @@ html, body {
 }
 .dot.error { background: var(--danger); }
 
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.8); }
+.mini-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+  animation: pulse 1.2s ease-in-out infinite;
 }
 
-.pill {
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* Segmented Route Toggle */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-3);
   border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--fg);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--fg-2);
   border-radius: 999px;
   padding: 2px 9px;
   font-size: 11.5px;
+  font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
-.pill:hover { background: var(--bg-3); }
-.pill.codex-active {
+.seg-btn:hover { color: var(--fg); }
+.seg-btn.active-gemini {
+  background: var(--bg);
+  color: var(--ok);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.seg-btn.active-codex {
+  background: var(--bg);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.seg-btn.active-lang {
+  background: var(--bg);
+  color: var(--fg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.spacer { flex: 1 1 auto; min-width: 4px; }
+
+/* Compact Header Action Buttons */
+.hdr-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-2);
+  border-radius: 7px;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.icon-btn:hover {
+  background: var(--bg-3);
+  color: var(--fg);
+}
+.icon-btn.active {
   background: var(--accent-bg);
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
 }
-.pill.gemini-active {
-  background: var(--ok-bg);
-  border-color: var(--ok);
-  color: var(--ok);
-  font-weight: 600;
-}
-.pill.write-mode {
-  background: var(--warn-bg);
-  border-color: var(--warn);
-  color: var(--warn);
-  font-weight: 600;
-}
-.pill.danger {
+.icon-btn.danger {
   background: var(--danger-bg);
   border-color: var(--danger);
   color: var(--danger);
   font-weight: 600;
 }
-
-select.compact {
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 11.5px;
-  max-width: 170px;
+.icon-btn.square {
+  width: 26px;
+  padding: 0;
+}
+.icon-btn svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
 }
 
-.spacer { flex: 1 1 auto; }
-
-.quota-badge {
-  font-size: 11px;
-  color: var(--fg-2);
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.cwd-bar {
-  display: none;
-  align-items: center;
-  gap: 6px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--border);
-}
-.cwd-bar.open { display: flex; }
-.cwd-bar input {
-  flex: 1 1 auto;
-  min-width: 140px;
-  background: var(--bg);
-  color: var(--fg);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 3px 8px;
+.rev-tag {
+  font-size: 10px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 600;
 }
-.cwd-bar input:focus { outline: none; border-color: var(--accent); }
 
-.pill.custom-cwd {
+/* Slim Sub-bar (Row 2) */
+.topbar-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  min-height: 28px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.sub-chip {
+  border: 1px solid transparent;
+  background: var(--bg-2);
+  color: var(--fg-2);
+  border-radius: 5px;
+  padding: 1px 7px;
+  font-size: 11px;
+  line-height: 1.45;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.sub-chip:hover {
+  border-color: var(--border);
+  color: var(--fg);
+}
+.sub-chip.truncate {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sub-chip.write-mode {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: var(--warn);
+  font-weight: 600;
+}
+.sub-chip.custom-cwd {
   background: var(--accent-bg);
   border-color: var(--accent);
   color: var(--accent);
 }
 
 .sync-badge {
-  font-size: 10.5px;
+  font-size: 10px;
+  font-weight: 600;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--ok-bg);
   color: var(--ok);
   border: 1px solid var(--ok);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.board-drawer {
+.quota-text {
+  font-size: 11px;
+  color: var(--fg-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub-plus-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-2);
+  border-radius: 5px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sub-plus-btn:hover {
+  background: var(--bg-2);
+  color: var(--fg);
+}
+
+/* ==================== COLLAPSIBLE DRAWERS ==================== */
+.drawer {
   display: none;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 6px;
+  gap: 10px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
+  background: var(--bg-2);
+  max-height: 52vh;
+  overflow-y: auto;
 }
-.board-drawer.open { display: flex; }
+.drawer.open { display: flex; }
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.field-full {
+  grid-column: 1 / -1;
+}
+.field-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-2);
+  letter-spacing: 0.03em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ctrl-select, .ctrl-input {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 8px;
+  font-family: var(--font);
+  font-size: 12px;
+  outline: none;
+}
+.ctrl-input {
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+.ctrl-select:focus, .ctrl-input:focus {
+  border-color: var(--accent);
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 11px;
+  color: var(--fg-2);
+  flex-wrap: wrap;
+}
+
 .board-drawer-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--fg-2);
 }
 .board-preview {
@@ -212,14 +403,14 @@ select.compact {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 7px;
-  padding: 8px 10px;
+  padding: 9px 11px;
   font-size: 12.5px;
 }
 .board-editor {
   display: none;
   width: 100%;
-  min-height: 170px;
-  max-height: 260px;
+  min-height: 165px;
+  max-height: 250px;
   resize: vertical;
   background: var(--bg);
   color: var(--fg);
@@ -230,47 +421,87 @@ select.compact {
   font-size: 12px;
   line-height: 1.5;
 }
-.badge.board-hit {
-  background: var(--ok-bg);
-  border-color: var(--ok);
-  color: var(--ok);
-}
-.badge.msg-id {
-  font-family: var(--mono);
-  font-weight: 600;
+
+/* ==================== STREAM (SCROLLABLE MIDDLE) ==================== */
+.stream-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
 }
 
-/* Stream */
 .stream {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
-  padding: 14px 14px 20px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 14px 14px 18px;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+#turns-slot, #streaming-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#turns-slot:empty, #streaming-slot:empty {
+  display: none;
+}
+
+.scroll-bottom-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  z-index: 5;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  display: none;
+  align-items: center;
+  gap: 4px;
+}
+.scroll-bottom-btn.visible { display: inline-flex; }
+.scroll-bottom-btn:hover { background: var(--bg-3); }
+
 .empty-state {
   margin: auto;
-  max-width: 420px;
+  max-width: 400px;
   text-align: center;
   color: var(--fg-2);
-  padding: 24px 16px;
+  padding: 24px 14px;
 }
 .empty-state h3 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 15px;
   color: var(--fg);
 }
+.empty-state p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
 .empty-state code {
   background: var(--bg-2);
+  border: 1px solid var(--border);
   padding: 1px 5px;
   border-radius: 4px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
-/* Turn cards */
+/* ==================== TURN CARDS ==================== */
 .turn-user {
   align-self: flex-end;
   max-width: 90%;
@@ -284,8 +515,9 @@ select.compact {
   color: var(--fg-2);
   margin-bottom: 3px;
   display: flex;
-  gap: 6px;
+  gap: 5px;
   align-items: center;
+  flex-wrap: wrap;
 }
 .turn-user-body {
   white-space: pre-wrap;
@@ -309,6 +541,7 @@ select.compact {
   margin-bottom: 8px;
   font-size: 11.5px;
   color: var(--fg-2);
+  flex-wrap: wrap;
 }
 .turn-header strong {
   color: var(--fg);
@@ -323,11 +556,20 @@ select.compact {
   border: 1px solid var(--border);
   color: var(--fg-2);
 }
+.badge.board-hit {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.badge.msg-id {
+  font-family: var(--mono);
+  font-weight: 600;
+}
 
 .turn-footer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
@@ -337,18 +579,27 @@ select.compact {
 }
 
 .mini-btn {
-  background: transparent;
+  background: var(--bg);
   border: 1px solid var(--border);
   color: var(--fg-2);
-  border-radius: 5px;
-  padding: 2px 7px;
+  border-radius: 6px;
+  padding: 3px 8px;
   font-size: 11px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .mini-btn:hover {
-  background: var(--bg-2);
+  background: var(--bg-3);
   color: var(--fg);
 }
+.mini-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+}
+.mini-btn.primary:hover { opacity: 0.9; }
 
 .sync-chip {
   background: var(--bg-2);
@@ -416,7 +667,7 @@ select.compact {
   white-space: pre-wrap;
 }
 
-/* Markdown & KaTeX */
+/* ==================== MARKDOWN & KATEX ==================== */
 .md-body > *:first-child { margin-top: 0; }
 .md-body > *:last-child { margin-bottom: 0; }
 .md-body p { margin: 0.55em 0; }
@@ -424,9 +675,9 @@ select.compact {
   margin: 0.9em 0 0.4em;
   line-height: 1.35;
 }
-.md-body h1 { font-size: 1.3em; }
-.md-body h2 { font-size: 1.18em; }
-.md-body h3 { font-size: 1.06em; }
+.md-body h1 { font-size: 1.28em; }
+.md-body h2 { font-size: 1.16em; }
+.md-body h3 { font-size: 1.05em; }
 .md-body ul, .md-body ol {
   margin: 0.45em 0;
   padding-left: 1.45em;
@@ -479,42 +730,54 @@ select.compact {
   margin: 0.7em 0;
 }
 
-/* Composer */
+/* ==================== FIXED BOTTOM COMPOSER ==================== */
 .composer {
   flex: 0 0 auto;
+  z-index: 10;
   border-top: 1px solid var(--border);
   background: var(--bg-2);
-  padding: 8px 10px;
+  padding: 9px 11px;
   display: flex;
   gap: 8px;
   align-items: flex-end;
 }
 .composer textarea {
   flex: 1 1 auto;
+  min-width: 0;
   resize: none;
-  min-height: 36px;
-  max-height: 120px;
+  height: 38px;
+  min-height: 38px;
+  max-height: 132px;
+  line-height: 1.45;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 9px;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font);
   font-size: 13px;
-  padding: 7px 10px;
+  padding: 8px 11px;
   outline: none;
+  overflow-y: auto;
 }
 .composer textarea:focus { border-color: var(--accent); }
+.composer textarea::placeholder { color: var(--fg-3); }
 .send-btn {
+  flex: 0 0 auto;
+  height: 38px;
   background: var(--accent);
-  color: #fff;
+  color: #ffffff;
   border: none;
-  border-radius: 8px;
-  padding: 7px 13px;
+  border-radius: 9px;
+  padding: 0 14px;
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
+.send-btn:hover:not(:disabled) { opacity: 0.92; }
 .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   </style>
@@ -522,67 +785,137 @@ select.compact {
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="topbar-row">
-        <span class="brand"><span id="status-dot" class="dot"></span>Codex 对话</span>
-        <button id="agent-toggle" class="pill gemini-active" title="点击切换主聊天框默认路由对象（不影响正在运行的 Codex）">主框路由: Gemini</button>
-        <button id="sandbox-toggle" class="pill" title="切换只读科研讨论 / 工作区代码读写权限">权限: 只读讨论</button>
-        <select id="sync-mode-select" class="compact" title="双向历史同步策略（各自原生压缩不受干扰）">
-          <option value="manual">同步: 按需精准</option>
-          <option value="recent1">同步: 最近1轮</option>
-          <option value="full">同步: 全量增量</option>
-        </select>
-        <button id="board-toggle" class="pill" title="查看或编辑 Gemini 与 Codex 共享的科研共识白板">共识白板</button>
-        <button id="cancel-btn" class="pill danger" style="display:none">中断生成</button>
+      <!-- Row 1: Primary Control Bar -->
+      <div class="topbar-main">
+        <span class="brand"><span id="status-dot" class="dot"></span>Codex</span>
+        <div class="seg" id="route-seg" role="group">
+          <button id="route-gemini" class="seg-btn active-gemini" type="button">Gemini</button>
+          <button id="route-codex" class="seg-btn" type="button">Codex</button>
+        </div>
+        <span class="spacer"></span>
+        <div class="hdr-actions">
+          <button id="cancel-btn" class="icon-btn danger" type="button" style="display:none">■ Stop</button>
+          <button id="board-toggle" class="icon-btn" type="button">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2" width="11" height="12" rx="1.8"/><path d="M5.2 5.5h5.6M5.2 8.2h5.6M5.2 10.9h3.5"/></svg>
+            <span id="board-btn-label">Board</span>
+            <span id="board-rev-tag" class="rev-tag" style="display:none"></span>
+          </button>
+          <button id="settings-toggle" class="icon-btn square" type="button" aria-label="Settings">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="2.3"/><path d="M13 8a5 5 0 0 0-.08-.88l1.33-1.03-1.2-2.08-1.57.53a5 5 0 0 0-1.52-.88L9.6 2h-3.2l-.36 1.66a5 5 0 0 0-1.52.88l-1.57-.53-1.2 2.08 1.33 1.03a5 5 0 0 0 0 1.76l-1.33 1.03 1.2 2.08 1.57-.53a5 5 0 0 0 1.52.88L6.4 14h3.2l.36-1.66a5 5 0 0 0 1.52-.88l1.57.53 1.2-2.08-1.33-1.03c.05-.29.08-.58.08-.88Z"/></svg>
+          </button>
+          <button id="lang-toggle" class="icon-btn" type="button">中</button>
+        </div>
+      </div>
+
+      <!-- Row 2: Slim Status & Quick-Info Strip -->
+      <div class="topbar-sub">
+        <button id="sandbox-chip" class="sub-chip" type="button">Read-only</button>
+        <button id="model-chip" class="sub-chip truncate" type="button">Default</button>
+        <button id="sync-chip" class="sub-chip" type="button">Manual</button>
+        <button id="cwd-chip" class="sub-chip custom-cwd truncate" type="button" style="display:none"></button>
         <span id="sync-badge" class="sync-badge" style="display:none"></span>
         <span class="spacer"></span>
-        <span id="quota-badge" class="quota-badge">加载中...</span>
+        <span id="quota-badge" class="quota-text"></span>
+        <button id="new-thread-quick" class="sub-plus-btn" type="button">+</button>
       </div>
-      <div class="topbar-row">
-        <select id="conv-select" class="compact" title="选择关联的 Antigravity 对话"></select>
-        <button id="cwd-toggle" class="pill" title="查看或为 Codex 设置独立工作目录">目录: 跟随项目</button>
-        <select id="model-select" class="compact" title="选择 Codex 模型">
-          <option value="">默认模型</option>
-        </select>
-        <select id="effort-select" class="compact" title="思考强度">
-          <option value="">默认强度</option>
-          <option value="low">low</option>
-          <option value="medium">medium</option>
-          <option value="high">high</option>
-          <option value="xhigh">xhigh</option>
-        </select>
-        <span class="spacer"></span>
-        <button id="reset-thread-btn" class="mini-btn" title="开启全新 Codex 线程（适合切换新课题；日常压缩由 Codex 原生自动决定）">新 Codex 线程</button>
+
+      <!-- Collapsible Settings Grid Drawer -->
+      <div id="settings-drawer" class="drawer">
+        <div class="settings-grid">
+          <div class="field field-full">
+            <label id="lbl-session" class="field-label" for="conv-select">Session</label>
+            <div class="field-row">
+              <select id="conv-select" class="ctrl-select"></select>
+              <button id="reset-thread-btn" class="mini-btn" type="button">New Thread</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label id="lbl-model" class="field-label" for="model-select">Model</label>
+            <select id="model-select" class="ctrl-select">
+              <option value="">Default</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-effort" class="field-label" for="effort-select">Reasoning Effort</label>
+            <select id="effort-select" class="ctrl-select">
+              <option value="">Default</option>
+              <option value="low">low</option>
+              <option value="medium">medium</option>
+              <option value="high">high</option>
+              <option value="xhigh">xhigh</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-sandbox" class="field-label" for="sandbox-select">Permissions</label>
+            <select id="sandbox-select" class="ctrl-select">
+              <option value="read-only">Read-only</option>
+              <option value="workspace-write">Workspace write</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="lbl-sync" class="field-label" for="sync-mode-select">Sync Mode</label>
+            <select id="sync-mode-select" class="ctrl-select">
+              <option value="manual">Manual (On-demand)</option>
+              <option value="recent1">Recent 1 Turn</option>
+              <option value="full">Full Incremental</option>
+            </select>
+          </div>
+
+          <div class="field field-full">
+            <label id="lbl-cwd" class="field-label" for="cwd-input">
+              <span>Codex Working Directory</span>
+              <span id="cwd-status-hint" style="font-weight:400"></span>
+            </label>
+            <div class="field-row">
+              <input id="cwd-input" class="ctrl-input" type="text" placeholder="~/Desktop/other-repo" />
+              <button id="cwd-apply-btn" class="mini-btn primary" type="button">Apply</button>
+              <button id="cwd-reset-btn" class="mini-btn" type="button">Follow</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-foot">
+          <div class="field-row">
+            <span id="lbl-lang">Language</span>
+            <div class="seg">
+              <button id="lang-en-btn" class="seg-btn" type="button">English</button>
+              <button id="lang-zh-btn" class="seg-btn" type="button">简体中文</button>
+            </div>
+          </div>
+          <span id="quota-detail"></span>
+        </div>
       </div>
-      <div id="cwd-bar" class="cwd-bar">
-        <input id="cwd-input" type="text" placeholder="输入 Codex 独立工作目录绝对路径，例如 ~/Desktop/other-repo" />
-        <button id="cwd-apply-btn" class="mini-btn">应用</button>
-        <button id="cwd-reset-btn" class="mini-btn">恢复跟随项目</button>
-      </div>
-      <div id="board-drawer" class="board-drawer">
+
+      <!-- Collapsible Consensus Board Drawer -->
+      <div id="board-drawer" class="drawer">
         <div class="board-drawer-head">
-          <strong id="board-rev-label">共享科研共识白板</strong>
+          <strong id="board-rev-label">Shared Consensus Board</strong>
           <span class="spacer"></span>
-          <button id="board-edit-btn" class="mini-btn">编辑</button>
-          <button id="board-save-btn" class="mini-btn" style="display:none">保存并通知双方</button>
+          <button id="board-edit-btn" class="mini-btn" type="button">Edit</button>
+          <button id="board-save-btn" class="mini-btn primary" type="button" style="display:none">Save</button>
+          <button id="board-close-btn" class="mini-btn" type="button">✕</button>
         </div>
         <div id="board-preview" class="board-preview md-body"></div>
         <textarea id="board-editor" class="board-editor"></textarea>
       </div>
     </header>
 
-    <main id="stream" class="stream">
-      <div id="empty-state" class="empty-state">
-        <h3>Gemini × Codex 跨模型科研讨论已就绪</h3>
-        <p>在左侧主聊天框输入 <code>@codex</code> 或 <code>&gt;codex</code>（无弹窗）即可直连本机官方 Codex，后续追问自动保持 Codex，零 Gemini 转述。</p>
-        <p>随时输入 <code>@gemini</code> 或 <code>&gt;gemini</code> 切回 Gemini，双方讨论历史自动增量同步。需要让 Codex 修改代码时可使用 <code>@codex:code</code> 或点击上方权限按钮。</p>
-      </div>
-      <div id="turns-slot"></div>
-      <div id="streaming-slot"></div>
-    </main>
+    <div class="stream-wrap">
+      <main id="stream" class="stream">
+        <div id="empty-state" class="empty-state"></div>
+        <div id="turns-slot"></div>
+        <div id="streaming-slot"></div>
+      </main>
+      <button id="scroll-bottom-btn" class="scroll-bottom-btn" type="button">↓ Bottom</button>
+    </div>
 
     <footer class="composer">
-      <textarea id="panel-input" rows="1" placeholder="也可在此直接追问 Codex（Enter 发送，Shift+Enter 换行）..."></textarea>
-      <button id="send-btn" class="send-btn">直发 Codex</button>
+      <textarea id="panel-input" rows="1" placeholder="Message Codex… (Enter to send)"></textarea>
+      <button id="send-btn" class="send-btn" type="button">Send</button>
     </footer>
   </div>
 
@@ -664,12 +997,202 @@ window.McpExtApps = { App: oc, applyDocumentTheme: uc, applyHostStyleVariables: 
 
   </script>
   <script type="module">
-/* Antigravity Codex Dialogue aux_pane MCP App controller (incremental delta + cached KaTeX streaming) */
+/* Antigravity Codex Dialogue aux_pane MCP App controller (compact UI + fixed viewport + EN/ZH i18n + cached KaTeX streaming) */
 /* Expects globals: marked, katex, and McpExtApps ({ App, applyDocumentTheme, applyHostStyleVariables }) */
 
 const { App, applyDocumentTheme, applyHostStyleVariables } = window.McpExtApps;
 
-const app = new App({ name: "codex-dialogue", version: "0.2.0" }, {});
+// Disable autoResize for full-height aux_pane so host never distorts viewport height or scrolls past composer
+const app = new App({ name: "codex-dialogue", version: "0.4.0" }, {}, { autoResize: false });
+
+const I18N = {
+  en: {
+    docTitle: "Codex Dialogue",
+    routeTipGemini: "Route main chat input to Gemini (never interrupts background Codex)",
+    routeTipCodex: "Route main chat input directly to Codex (0 Gemini tokens)",
+    stopBtn: "■ Stop",
+    stopTip: "Interrupt the currently running Codex turn",
+    boardBtn: "Board",
+    boardTip: "View or edit the shared Consensus Board",
+    settingsTip: "Session, model, permissions & sync settings",
+    langToggleLabel: "中",
+    langToggleTip: "Switch UI language to 简体中文",
+    readOnlyShort: "Read-only",
+    writeShort: "Write",
+    readOnlyTip: "Permissions: Read-only discussion (click to toggle workspace-write)",
+    writeTip: "Permissions: Workspace write enabled (click to switch back to read-only)",
+    modelDefault: "Default model",
+    effortDefault: "Default",
+    modelChipTip: "Current Codex model & reasoning effort (click to configure)",
+    syncManualShort: "Manual",
+    syncRecent1Short: "Recent 1",
+    syncFullShort: "Full",
+    syncChipTip: "Cross-model sync mode (click to configure)",
+    syncManualOpt: "Manual (On-demand)",
+    syncRecent1Opt: "Recent 1 Turn",
+    syncFullOpt: "Full Incremental",
+    sandboxReadOnlyOpt: "Read-only",
+    sandboxWriteOpt: "Workspace write",
+    queuedBadge: (n) => `+${n} queued`,
+    queuedTip: (n) => `${n} queued Codex turn(s) will be attached on your next message to Gemini`,
+    cwdChipPrefix: "Dir",
+    cwdFollowLabel: (name) => (name ? `Following ${name}` : "Following project"),
+    cwdCustomLabel: (name) => `Custom: ${name}`,
+    cwdPlaceholder: "Absolute path, e.g. ~/Desktop/other-repo",
+    newThreadTip: "Start a fresh Codex thread (normal compaction is handled natively by Codex)",
+    newThreadBtn: "New Thread",
+    lblSession: "Session",
+    lblModel: "Model",
+    lblEffort: "Reasoning Effort",
+    lblSandbox: "Permissions",
+    lblSync: "Sync Mode",
+    lblCwd: "Codex Working Directory",
+    lblLang: "Language",
+    applyBtn: "Apply",
+    followBtn: "Follow",
+    waitingConv: "Waiting for first conversation…",
+    boardTitle: "Shared Consensus Board",
+    boardTitleRev: (r) => `Consensus Board · r${r}`,
+    editBtn: "Edit",
+    previewBtn: "Preview",
+    saveBtn: "Save & Notify",
+    boardLoadErr: (e) => `Failed to load board: ${e}`,
+    boardUpdating: "*(Updating shared consensus board…)*",
+    scrollBottom: "↓ Bottom",
+    composerPlaceholder: "Message Codex… (Enter to send)",
+    sendBtn: "Send",
+    emptyTitle: "Gemini × Codex Research Dialogue",
+    emptyP1: "Type <code>@codex</code> or <code>&gt;codex</code> in the main chat box to talk directly to local official Codex with zero Gemini paraphrasing.",
+    emptyP2: "Switch back any time with <code>@gemini</code> or <code>&gt;gemini</code> without interrupting Codex. Use <code>@codex:code</code> or the Permissions badge to enable edits.",
+    youLabel: "You",
+    srcPanel: "Panel",
+    srcHook: "Main @codex",
+    codexStreaming: "Codex · streaming",
+    thinking: "Thinking…",
+    thinkingWaiting: "Codex is thinking…",
+    reasoningSummary: "Reasoning summary",
+    boardUpdatedBadge: (r) => `Board r${r}`,
+    syncContextSummary: (n, ids) => `Attached ${n} cross-model context item(s) (${ids})`,
+    syncBoardLabel: "Consensus Board",
+    syncUserLabel: "User",
+    codexErrorPrefix: "Codex error: ",
+    tokSummary: (total, cached, uncached, out) =>
+      `${total.toLocaleString()} tok (cached ${cached.toLocaleString()} / new ${uncached.toLocaleString()} / out ${out.toLocaleString()})`,
+    copyBtn: "Copy",
+    copiedBtn: "Copied ✓",
+    copyFail: "Failed",
+    queueBtn: "Queue for Gemini",
+    queueTip: "Queue this reply to be attached automatically on your next message to Gemini",
+    queuedBtn: "Queued ✓",
+    queueFail: "Failed",
+    quoteBtn: "Quote to Gemini",
+    quotedBtn: "Attached ✓",
+    quoteFail: "Failed",
+    quotePrefix: (tag) => `[Quoted from ${tag}]`,
+    quoteTurnTag: (n) => `Codex turn #${n}`,
+    quotaDirect: "Official Codex",
+    quotaSub: (plan) => `Plan: ${plan}`,
+    quotaShort: (r5) => `5h ${r5}%`,
+    quotaFull: (r5, rwk) => (rwk !== null ? `Quota 5h: ${r5}% · Wk: ${rwk}%` : `Quota 5h: ${r5}%`),
+    toolErr: (n) => `Tool call failed: ${n}`,
+  },
+  zh: {
+    docTitle: "Codex 对话",
+    routeTipGemini: "主聊天框默认发给 Gemini（不影响后台运行中的 Codex）",
+    routeTipCodex: "主聊天框默认直连 Codex（零 Gemini Token）",
+    stopBtn: "■ 中断",
+    stopTip: "中断当前正在生成的 Codex 回复",
+    boardBtn: "白板",
+    boardTip: "查看或编辑 Gemini 与 Codex 共享的科研共识白板",
+    settingsTip: "会话、模型、权限与同步设置",
+    langToggleLabel: "EN",
+    langToggleTip: "Switch UI language to English",
+    readOnlyShort: "只读",
+    writeShort: "读写",
+    readOnlyTip: "当前权限：只读讨论（点击切换为工作区读写）",
+    writeTip: "当前权限：工作区读写（点击切回只读讨论）",
+    modelDefault: "默认模型",
+    effortDefault: "默认",
+    modelChipTip: "当前 Codex 模型与思考强度（点击展开配置）",
+    syncManualShort: "按需",
+    syncRecent1Short: "最近1轮",
+    syncFullShort: "全量",
+    syncChipTip: "跨模型同步策略（点击展开配置）",
+    syncManualOpt: "按需精准（默认）",
+    syncRecent1Opt: "最近 1 轮轻量",
+    syncFullOpt: "全量增量同步",
+    sandboxReadOnlyOpt: "只读讨论",
+    sandboxWriteOpt: "工作区读写",
+    queuedBadge: (n) => `待同步 ${n}`,
+    queuedTip: (n) => `有 ${n} 条勾选的 Codex 回复将在下次向 Gemini 发言时自动带入`,
+    cwdChipPrefix: "目录",
+    cwdFollowLabel: (name) => (name ? `跟随 ${name}` : "跟随当前项目"),
+    cwdCustomLabel: (name) => `独立: ${name}`,
+    cwdPlaceholder: "输入绝对路径，例如 ~/Desktop/other-repo",
+    newThreadTip: "开启全新 Codex 线程（日常压缩由 Codex 原生自动决定）",
+    newThreadBtn: "新线程",
+    lblSession: "当前会话",
+    lblModel: "模型",
+    lblEffort: "思考强度",
+    lblSandbox: "权限模式",
+    lblSync: "同步策略",
+    lblCwd: "Codex 工作目录",
+    lblLang: "界面语言",
+    applyBtn: "应用",
+    followBtn: "跟随项目",
+    waitingConv: "等待首个对话…",
+    boardTitle: "共享科研共识白板",
+    boardTitleRev: (r) => `共享共识白板 · r${r}`,
+    editBtn: "编辑",
+    previewBtn: "预览",
+    saveBtn: "保存并通知",
+    boardLoadErr: (e) => `加载白板失败：${e}`,
+    boardUpdating: "*(正在更新共享科研共识白板…)*",
+    scrollBottom: "↓ 回到底部",
+    composerPlaceholder: "直接追问 Codex…（Enter 发送）",
+    sendBtn: "发送",
+    emptyTitle: "Gemini × Codex 跨模型科研讨论已就绪",
+    emptyP1: "在主聊天框输入 <code>@codex</code> 或 <code>&gt;codex</code> 即可直连本机官方 Codex，后续追问自动粘性保持，零 Gemini 转述。",
+    emptyP2: "随时输入 <code>@gemini</code> 或 <code>&gt;gemini</code> 切回 Gemini（不中断 Codex）。需要改代码时用 <code>@codex:code</code> 或点击上方权限标签。",
+    youLabel: "你",
+    srcPanel: "侧栏直发",
+    srcHook: "主框 @codex",
+    codexStreaming: "Codex · 流式输出中",
+    thinking: "思考中…",
+    thinkingWaiting: "Codex 正在思考…",
+    reasoningSummary: "思考过程摘要",
+    boardUpdatedBadge: (r) => `白板 r${r}`,
+    syncContextSummary: (n, ids) => `本次附带 ${n} 条跨模型上下文（${ids}）`,
+    syncBoardLabel: "共识白板",
+    syncUserLabel: "用户",
+    codexErrorPrefix: "Codex 调用失败：",
+    tokSummary: (total, cached, uncached, out) =>
+      `本轮 ${total.toLocaleString()} tok（缓存 ${cached.toLocaleString()} / 新增 ${uncached.toLocaleString()} / 出 ${out.toLocaleString()}）`,
+    copyBtn: "复制原文",
+    copiedBtn: "已复制 ✓",
+    copyFail: "失败",
+    queueBtn: "同步给 Gemini",
+    queueTip: "加入队列，下次向 Gemini 发言时自动带入此轮原文",
+    queuedBtn: "已排队 ✓",
+    queueFail: "失败",
+    quoteBtn: "引用给 Gemini",
+    quotedBtn: "已挂载 ✓",
+    quoteFail: "失败",
+    quotePrefix: (tag) => `[用户引用自 ${tag} 回复]`,
+    quoteTurnTag: (n) => `右侧 Codex 第 ${n} 轮`,
+    quotaDirect: "Codex 直连",
+    quotaSub: (plan) => `订阅: ${plan}`,
+    quotaShort: (r5) => `5h ${r5}%`,
+    quotaFull: (r5, rwk) => (rwk !== null ? `额度 5h: ${r5}% · 周: ${rwk}%` : `额度 5h: ${r5}%`),
+    toolErr: (n) => `工具调用失败: ${n}`,
+  },
+};
+
+let uiLangPref = "auto"; // "auto" | "en" | "zh"
+let activeLang = "en";
+let hostLocale = "";
+let cachedQuota = null;
+let cachedModels = [];
 
 let selectedConvId = null;
 let lastState = null;
@@ -683,6 +1206,7 @@ let metaLoaded = false;
 let clientConvId = null;
 let clientTurnsEpoch = -1;
 let clientTotalTurns = 0;
+let clientTurnsCache = [];
 
 // Incremental streaming state
 let clientStreamSeq = -1;
@@ -698,6 +1222,21 @@ let loadedBoardConvId = null;
 let boardEditMode = false;
 
 const el = (id) => document.getElementById(id);
+const t = (key, ...args) => {
+  const dict = I18N[activeLang] || I18N.en;
+  const val = dict[key] ?? I18N.en[key] ?? key;
+  return typeof val === "function" ? val(...args) : val;
+};
+
+function detectAutoLang() {
+  const loc = (hostLocale || navigator.language || "en").toLowerCase();
+  return loc.startsWith("zh") ? "zh" : "en";
+}
+
+function resolveLang(pref) {
+  if (pref === "en" || pref === "zh") return pref;
+  return detectAutoLang();
+}
 
 function escapeHtml(s) {
   return String(s || "")
@@ -811,16 +1350,11 @@ function renderMarkdownWithLatex(rawText) {
   return tpl.innerHTML;
 }
 
-/**
- * Split streaming markdown into top-level blocks at blank lines ONLY when outside
- * fenced code blocks (``` / ~~~) and display math blocks ($$ / \[...\]).
- * Stable blocks 0..n-2 are cached and never re-rendered during streaming!
- */
 function splitTopLevelBlocks(text) {
   const lines = String(text || "").split("\n");
   const blocks = [];
   let buf = [];
-  let openFence = null; // e.g. "```" or "~~~"
+  let openFence = null;
   let inDollarDisplay = false;
   let inBracketDisplay = false;
 
@@ -843,7 +1377,6 @@ function splitTopLevelBlocks(text) {
       continue;
     }
 
-    // Track $$ display math toggles
     const ddMatches = line.match(/(^|[^\\])\$\$/g);
     if (ddMatches && ddMatches.length % 2 === 1) {
       inDollarDisplay = !inDollarDisplay;
@@ -887,6 +1420,176 @@ function applyTheme(ctx) {
   if (!ctx) return;
   if (ctx.theme) applyDocumentTheme(ctx.theme);
   if (ctx.styles && ctx.styles.variables) applyHostStyleVariables(ctx.styles.variables);
+  if (ctx.locale) {
+    hostLocale = ctx.locale;
+    if (uiLangPref === "auto") {
+      const next = resolveLang("auto");
+      if (next !== activeLang) {
+        activeLang = next;
+        applyStaticTranslations();
+        rerenderAllTurns();
+      }
+    }
+  }
+}
+
+function renderQuotaDisplay() {
+  const qBadge = el("quota-badge");
+  const qDetail = el("quota-detail");
+  const q = cachedQuota || {};
+  if (q.available && q.primary) {
+    const rem5h = Math.max(0, 100 - Math.round(q.primary.used_percent || 0));
+    const remWk = q.secondary ? Math.max(0, 100 - Math.round(q.secondary.used_percent || 0)) : null;
+    qBadge.textContent = t("quotaShort", rem5h);
+    qBadge.title = t("quotaFull", rem5h, remWk);
+    qDetail.textContent = t("quotaFull", rem5h, remWk);
+  } else if (q.plan_type) {
+    qBadge.textContent = q.plan_type;
+    qDetail.textContent = t("quotaSub", q.plan_type);
+  } else {
+    qBadge.textContent = "";
+    qDetail.textContent = t("quotaDirect");
+  }
+}
+
+function renderModelOptions() {
+  const modelSel = el("model-select");
+  const prev = lastState?.session?.model || modelSel.value || "";
+  modelSel.innerHTML = `<option value="">${escapeHtml(t("modelDefault"))}</option>`;
+  for (const m of cachedModels) {
+    const id = m.id || m.slug;
+    if (!id) continue;
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = m.display_name && m.display_name !== id ? m.display_name : id;
+    modelSel.appendChild(opt);
+  }
+  if (prev) modelSel.value = prev;
+}
+
+function applyStaticTranslations() {
+  document.documentElement.lang = activeLang === "zh" ? "zh-CN" : "en";
+  document.title = t("docTitle");
+
+  el("route-gemini").title = t("routeTipGemini");
+  el("route-codex").title = t("routeTipCodex");
+  el("cancel-btn").textContent = t("stopBtn");
+  el("cancel-btn").title = t("stopTip");
+  el("board-btn-label").textContent = t("boardBtn");
+  el("board-toggle").title = t("boardTip");
+  el("settings-toggle").title = t("settingsTip");
+  el("lang-toggle").textContent = t("langToggleLabel");
+  el("lang-toggle").title = t("langToggleTip");
+  el("new-thread-quick").title = t("newThreadTip");
+
+  // Settings drawer labels & options
+  el("lbl-session").textContent = t("lblSession");
+  el("reset-thread-btn").textContent = t("newThreadBtn");
+  el("reset-thread-btn").title = t("newThreadTip");
+  el("lbl-model").textContent = t("lblModel");
+  el("lbl-effort").textContent = t("lblEffort");
+  el("lbl-sandbox").textContent = t("lblSandbox");
+  el("lbl-sync").textContent = t("lblSync");
+  el("lbl-cwd").firstElementChild.textContent = t("lblCwd");
+  el("lbl-lang").textContent = t("lblLang");
+  el("cwd-input").placeholder = t("cwdPlaceholder");
+  el("cwd-apply-btn").textContent = t("applyBtn");
+  el("cwd-reset-btn").textContent = t("followBtn");
+
+  // Language buttons inside settings
+  el("lang-en-btn").className = "seg-btn" + (activeLang === "en" ? " active-lang" : "");
+  el("lang-zh-btn").className = "seg-btn" + (activeLang === "zh" ? " active-lang" : "");
+
+  // Effort default option
+  const effDefault = el("effort-select").querySelector('option[value=""]');
+  if (effDefault) effDefault.textContent = t("effortDefault");
+
+  // Sandbox options
+  const sbSel = el("sandbox-select");
+  sbSel.options[0].textContent = t("sandboxReadOnlyOpt");
+  sbSel.options[1].textContent = t("sandboxWriteOpt");
+
+  // Sync mode options
+  const syncSel = el("sync-mode-select");
+  syncSel.options[0].textContent = t("syncManualOpt");
+  syncSel.options[1].textContent = t("syncRecent1Opt");
+  syncSel.options[2].textContent = t("syncFullOpt");
+
+  // Board drawer buttons
+  el("board-rev-label").textContent = loadedBoardRev > 0 ? t("boardTitleRev", loadedBoardRev) : t("boardTitle");
+  el("board-edit-btn").textContent = boardEditMode ? t("previewBtn") : t("editBtn");
+  el("board-save-btn").textContent = t("saveBtn");
+
+  // Empty state & composer & scroll button
+  el("empty-state").innerHTML = `<h3>${escapeHtml(t("emptyTitle"))}</h3><p>${t("emptyP1")}</p><p>${t("emptyP2")}</p>`;
+  el("panel-input").placeholder = t("composerPlaceholder");
+  el("send-btn").textContent = t("sendBtn");
+  el("scroll-bottom-btn").textContent = t("scrollBottom");
+
+  renderModelOptions();
+  renderQuotaDisplay();
+  if (lastState) {
+    el("conv-select").dataset.sig = "";
+    renderTopbar(lastState);
+  }
+}
+
+function setUiLanguage(lang) {
+  uiLangPref = lang;
+  activeLang = resolveLang(lang);
+  try {
+    window.localStorage?.setItem("codex_dialogue_lang", lang);
+  } catch (_e) {}
+  applyStaticTranslations();
+  rerenderAllTurns();
+  callTool("codex_dialogue_config", {
+    ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+    ui_lang: lang,
+  }).catch(() => {});
+}
+
+function flashStatus(msg) {
+  const qBadge = el("quota-badge");
+  qBadge.textContent = msg;
+  setTimeout(() => renderQuotaDisplay(), 2500);
+}
+
+function closeDrawers(except) {
+  if (except !== "settings") {
+    el("settings-drawer").classList.remove("open");
+    el("settings-toggle").classList.remove("active");
+  }
+  if (except !== "board") {
+    el("board-drawer").classList.remove("open");
+    el("board-toggle").classList.remove("active");
+  }
+}
+
+function toggleSettingsDrawer(forceOpen) {
+  const drawer = el("settings-drawer");
+  const open = forceOpen !== undefined ? forceOpen : !drawer.classList.contains("open");
+  closeDrawers(open ? "settings" : null);
+  drawer.classList.toggle("open", open);
+  el("settings-toggle").classList.toggle("active", open);
+  if (open && lastState?.session) {
+    el("cwd-input").value = lastState.session.codex_cwd || lastState.session.effective_cwd || "";
+  }
+}
+
+function toggleBoardDrawer(forceOpen) {
+  const drawer = el("board-drawer");
+  const open = forceOpen !== undefined ? forceOpen : !drawer.classList.contains("open");
+  closeDrawers(open ? "board" : null);
+  drawer.classList.toggle("open", open);
+  el("board-toggle").classList.toggle("active", open);
+  if (open) {
+    boardEditMode = false;
+    el("board-preview").style.display = "block";
+    el("board-editor").style.display = "none";
+    el("board-save-btn").style.display = "none";
+    el("board-edit-btn").textContent = t("editBtn");
+    refreshBoardDrawer();
+  }
 }
 
 function renderTopbar(state) {
@@ -895,17 +1598,113 @@ function renderTopbar(state) {
   const dot = el("status-dot");
   dot.className = "dot" + (isRunning ? " running" : sess?.status === "error" ? " error" : "");
 
-  // Conversation dropdown
+  // Sync persisted server ui_lang once if user hasn't manually overridden locally
+  if (state?.ui_lang && state.ui_lang !== uiLangPref && (state.ui_lang === "en" || state.ui_lang === "zh")) {
+    uiLangPref = state.ui_lang;
+    const nextLang = resolveLang(uiLangPref);
+    if (nextLang !== activeLang) {
+      activeLang = nextLang;
+      applyStaticTranslations();
+      rerenderAllTurns();
+    }
+  }
+
+  // Segmented Route Control
+  const activeAgent = sess?.active_agent || "gemini";
+  const gemBtn = el("route-gemini");
+  const codBtn = el("route-codex");
+  gemBtn.className = "seg-btn" + (activeAgent === "gemini" ? " active-gemini" : "");
+  codBtn.className = "seg-btn" + (activeAgent === "codex" ? " active-codex" : "");
+  codBtn.innerHTML = isRunning && activeAgent === "gemini" ? `<span class="mini-dot"></span>Codex` : "Codex";
+
+  // Cancel button
+  el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
+  el("send-btn").disabled = isRunning || sendInFlight;
+
+  // Board rev badge
+  const rev = sess?.board_rev ?? 0;
+  const revTag = el("board-rev-tag");
+  if (rev > 0) {
+    revTag.style.display = "inline-block";
+    revTag.textContent = `r${rev}`;
+  } else {
+    revTag.style.display = "none";
+  }
+  if (el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
+    refreshBoardDrawer();
+  }
+
+  // Sub-bar: Sandbox chip
+  const sb = sess?.sandbox || "read-only";
+  const sbChip = el("sandbox-chip");
+  if (sb === "workspace-write") {
+    sbChip.className = "sub-chip write-mode";
+    sbChip.textContent = t("writeShort");
+    sbChip.title = t("writeTip");
+  } else {
+    sbChip.className = "sub-chip";
+    sbChip.textContent = t("readOnlyShort");
+    sbChip.title = t("readOnlyTip");
+  }
+  el("sandbox-select").value = sb;
+
+  // Sub-bar: Model + Effort chip
+  const modelSel = el("model-select");
+  if (sess?.model && modelSel.options.length > 1) {
+    modelSel.value = sess.model;
+  }
+  if (sess?.reasoning_effort !== undefined) {
+    el("effort-select").value = sess.reasoning_effort || "";
+  }
+  const modelLabel = (modelSel.selectedOptions?.[0]?.value ? modelSel.selectedOptions[0].textContent : (sess?.model || t("modelDefault")));
+  const effortLabel = sess?.reasoning_effort || "";
+  const modelChip = el("model-chip");
+  modelChip.textContent = effortLabel ? `${modelLabel} · ${effortLabel}` : modelLabel;
+  modelChip.title = t("modelChipTip");
+
+  // Sub-bar: Sync mode chip
+  const syncMode = sess?.sync_mode || "manual";
+  el("sync-mode-select").value = syncMode;
+  const syncChip = el("sync-chip");
+  syncChip.textContent = syncMode === "full" ? t("syncFullShort") : syncMode === "recent1" ? t("syncRecent1Short") : t("syncManualShort");
+  syncChip.title = t("syncChipTip");
+
+  // Queued sync badge
+  const syncBadge = el("sync-badge");
+  const queuedCount = sess?.queued_sync_count || 0;
+  if (queuedCount > 0) {
+    syncBadge.style.display = "inline-block";
+    syncBadge.textContent = t("queuedBadge", queuedCount);
+    syncBadge.title = t("queuedTip", queuedCount);
+  } else {
+    syncBadge.style.display = "none";
+  }
+
+  // Custom CWD chip & hint inside Settings
+  const customCwd = sess?.codex_cwd || "";
+  const effCwd = sess?.effective_cwd || sess?.cwd || "";
+  const cwdChip = el("cwd-chip");
+  if (customCwd) {
+    cwdChip.style.display = "inline-flex";
+    cwdChip.textContent = `${t("cwdChipPrefix")}: ${baseName(customCwd)}`;
+    cwdChip.title = customCwd;
+    el("cwd-status-hint").textContent = t("cwdCustomLabel", baseName(customCwd));
+  } else {
+    cwdChip.style.display = "none";
+    el("cwd-status-hint").textContent = t("cwdFollowLabel", baseName(effCwd));
+  }
+
+  // Conversation dropdown inside Settings
   const convSel = el("conv-select");
   const convs = state?.conversations || [];
-  const sig = convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
+  const sig = activeLang + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
   if (convSel.dataset.sig !== sig) {
     convSel.dataset.sig = sig;
     convSel.innerHTML = "";
     if (!convs.length) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = "等待首个对话...";
+      opt.textContent = t("waitingConv");
       convSel.appendChild(opt);
     } else {
       for (const c of convs) {
@@ -920,78 +1719,6 @@ function renderTopbar(state) {
       }
     }
   }
-
-  // Independent Active Agent toggle (never cancels Codex)
-  const agentBtn = el("agent-toggle");
-  const activeAgent = sess?.active_agent || "gemini";
-  if (activeAgent === "codex") {
-    agentBtn.className = "pill codex-active";
-    agentBtn.textContent = "主框路由: Codex";
-  } else {
-    agentBtn.className = "pill gemini-active";
-    agentBtn.textContent = isRunning ? "主框路由: Gemini (Codex后台中)" : "主框路由: Gemini";
-  }
-
-  // Sandbox toggle
-  const sbBtn = el("sandbox-toggle");
-  const sb = sess?.sandbox || "read-only";
-  if (sb === "workspace-write") {
-    sbBtn.className = "pill write-mode";
-    sbBtn.textContent = "权限: 工作区读写";
-  } else {
-    sbBtn.className = "pill";
-    sbBtn.textContent = "权限: 只读讨论";
-  }
-
-  // Sync mode selector
-  const syncSel = el("sync-mode-select");
-  if (sess?.sync_mode && syncSel.value !== sess.sync_mode) {
-    syncSel.value = sess.sync_mode;
-  }
-
-  // Board toggle button
-  const boardBtn = el("board-toggle");
-  const rev = sess?.board_rev ?? 0;
-  boardBtn.textContent = rev > 0 ? `白板 r${rev}` : "共识白板";
-  if (el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
-    refreshBoardDrawer();
-  }
-
-  // Queued manual Gemini sync badge
-  const syncBadge = el("sync-badge");
-  const queuedCount = sess?.queued_sync_count || 0;
-  if (queuedCount > 0) {
-    syncBadge.style.display = "inline-block";
-    syncBadge.textContent = `待同步 ${queuedCount}`;
-    syncBadge.title = `有 ${queuedCount} 条手动勾选的 Codex 回复将在下次发给 Gemini 时自动注入`;
-  } else {
-    syncBadge.style.display = "none";
-  }
-
-  // Independent Codex working directory pill
-  const cwdBtn = el("cwd-toggle");
-  const customCwd = sess?.codex_cwd || "";
-  const effCwd = sess?.effective_cwd || sess?.cwd || "";
-  if (customCwd) {
-    cwdBtn.className = "pill custom-cwd";
-    cwdBtn.textContent = `独立目录: ${baseName(customCwd)}`;
-    cwdBtn.title = `Codex 当前独立工作目录：${customCwd}（点击修改或恢复跟随项目）`;
-  } else {
-    cwdBtn.className = "pill";
-    cwdBtn.textContent = effCwd ? `目录: 跟随(${baseName(effCwd)})` : "目录: 跟随项目";
-    cwdBtn.title = effCwd ? `默认跟随 Gemini 项目目录：${effCwd}（点击可为 Codex 指定独立目录）` : "点击可为 Codex 指定独立目录";
-  }
-
-  // Cancel button visibility (completely independent of active_agent!)
-  el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
-  el("send-btn").disabled = isRunning || sendInFlight;
-
-  if (sess?.model && el("model-select").options.length > 1) {
-    el("model-select").value = sess.model;
-  }
-  if (sess?.reasoning_effort) {
-    el("effort-select").value = sess.reasoning_effort;
-  }
 }
 
 function buildTurnElement(turn, index) {
@@ -1000,14 +1727,14 @@ function buildTurnElement(turn, index) {
     det.className = "sync-chip";
     const items = turn.items || [];
     const sum = document.createElement("summary");
-    sum.textContent = `本次附带 ${items.length} 条跨模型上下文（${items.map((x) => x.msg_id || x.role).join(", ")}）`;
+    sum.textContent = t("syncContextSummary", items.length, items.map((x) => x.msg_id || x.role).join(", "));
     det.appendChild(sum);
     const body = document.createElement("div");
     body.className = "sync-chip-body";
     for (const it of items) {
       const row = document.createElement("div");
-      const label = it.role === "board" ? "共识白板" : (it.msg_id ? `Gemini ${it.msg_id}` : (it.role === "user" ? "用户" : "Gemini"));
-      row.innerHTML = `<strong>${escapeHtml(label)}：</strong>${escapeHtml((it.text || "").slice(0, 600))}`;
+      const label = it.role === "board" ? t("syncBoardLabel") : (it.msg_id ? `Gemini ${it.msg_id}` : (it.role === "user" ? t("syncUserLabel") : "Gemini"));
+      row.innerHTML = `<strong>${escapeHtml(label)}: </strong>${escapeHtml((it.text || "").slice(0, 600))}`;
       body.appendChild(row);
     }
     det.appendChild(body);
@@ -1024,18 +1751,18 @@ function buildTurnElement(turn, index) {
   if (turn.role === "error") {
     const div = document.createElement("div");
     div.className = "error-box";
-    div.textContent = `Codex 调用失败：${turn.text || ""}`;
+    div.textContent = `${t("codexErrorPrefix")}${turn.text || ""}`;
     return div;
   }
 
   if (turn.role === "user") {
     const div = document.createElement("div");
     div.className = "turn-user";
-    const srcLabel = turn.source === "panel" ? "侧栏直发" : "主框 @codex";
-    const sbLabel = turn.sandbox === "workspace-write" ? "读写" : "只读";
+    const srcLabel = turn.source === "panel" ? t("srcPanel") : t("srcHook");
+    const sbLabel = turn.sandbox === "workspace-write" ? t("writeShort") : t("readOnlyShort");
     const cwdLabel = turn.cwd ? `<span class="badge" title="${escapeHtml(turn.cwd)}">${escapeHtml(baseName(turn.cwd))}</span>` : "";
     div.innerHTML =
-      `<div class="turn-user-meta"><span>你</span><span class="badge">${srcLabel}</span><span class="badge">${sbLabel}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
+      `<div class="turn-user-meta"><span>${escapeHtml(t("youLabel"))}</span><span class="badge">${escapeHtml(srcLabel)}</span><span class="badge">${escapeHtml(sbLabel)}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
       `<div class="turn-user-body">${escapeHtml(turn.text || "")}</div>`;
     return div;
   }
@@ -1051,14 +1778,14 @@ function buildTurnElement(turn, index) {
     (turn.msg_id ? `<span class="badge msg-id">${escapeHtml(turn.msg_id)}</span>` : "") +
     (turn.model ? `<span class="badge">${escapeHtml(turn.model)}</span>` : "") +
     (turn.reasoning_effort ? `<span class="badge">${escapeHtml(turn.reasoning_effort)}</span>` : "") +
-    (turn.board_updated_rev ? `<span class="badge board-hit">已更新白板 r${turn.board_updated_rev}</span>` : "") +
+    (turn.board_updated_rev ? `<span class="badge board-hit">${escapeHtml(t("boardUpdatedBadge", turn.board_updated_rev))}</span>` : "") +
     `<span class="spacer"></span><span>${fmtTime(turn.timestamp)}</span>`;
   card.appendChild(hdr);
 
   if (turn.reasoning) {
     const rbox = document.createElement("details");
     rbox.className = "reasoning-box";
-    rbox.innerHTML = `<summary>思考过程摘要</summary><div class="reasoning-text">${escapeHtml(turn.reasoning)}</div>`;
+    rbox.innerHTML = `<summary>${escapeHtml(t("reasoningSummary"))}</summary><div class="reasoning-text">${escapeHtml(turn.reasoning)}</div>`;
     card.appendChild(rbox);
   }
 
@@ -1076,7 +1803,7 @@ function buildTurnElement(turn, index) {
     const cached = tu.cached_input_tokens || 0;
     const uncached = Math.max(0, (tu.input_tokens || 0) - cached);
     const outTok = tu.output_tokens || 0;
-    stats.push(`本轮 ${tu.total_tokens.toLocaleString()} tok（缓存 ${cached.toLocaleString()} / 新增 ${uncached.toLocaleString()} / 出 ${outTok.toLocaleString()}）`);
+    stats.push(t("tokSummary", tu.total_tokens, cached, uncached, outTok));
   }
   const statSpan = document.createElement("span");
   statSpan.textContent = stats.join(" · ");
@@ -1088,14 +1815,15 @@ function buildTurnElement(turn, index) {
 
   const copyBtn = document.createElement("button");
   copyBtn.className = "mini-btn";
-  copyBtn.textContent = "复制原文";
+  copyBtn.type = "button";
+  copyBtn.textContent = t("copyBtn");
   copyBtn.onclick = async () => {
     try {
       await navigator.clipboard.writeText(turn.text || "");
-      copyBtn.textContent = "已复制 ✓";
-      setTimeout(() => { copyBtn.textContent = "复制原文"; }, 1400);
+      copyBtn.textContent = t("copiedBtn");
+      setTimeout(() => { copyBtn.textContent = t("copyBtn"); }, 1400);
     } catch (_e) {
-      copyBtn.textContent = "复制失败";
+      copyBtn.textContent = t("copyFail");
     }
   };
   footer.appendChild(copyBtn);
@@ -1103,8 +1831,9 @@ function buildTurnElement(turn, index) {
   if (turn.msg_id) {
     const queueBtn = document.createElement("button");
     queueBtn.className = "mini-btn";
-    queueBtn.textContent = "同步给 Gemini";
-    queueBtn.title = "加入队列，下次向 Gemini 发言时自动带入此轮原文";
+    queueBtn.type = "button";
+    queueBtn.textContent = t("queueBtn");
+    queueBtn.title = t("queueTip");
     queueBtn.onclick = async () => {
       try {
         await callTool("codex_dialogue_mark_synced", {
@@ -1112,11 +1841,11 @@ function buildTurnElement(turn, index) {
           msg_id: turn.msg_id,
           action: "queue_sync",
         });
-        queueBtn.textContent = "已排队 ✓";
+        queueBtn.textContent = t("queuedBtn");
         pollState();
-        setTimeout(() => { queueBtn.textContent = "同步给 Gemini"; }, 1800);
+        setTimeout(() => { queueBtn.textContent = t("queueBtn"); }, 1800);
       } catch (_e) {
-        queueBtn.textContent = "同步失败";
+        queueBtn.textContent = t("queueFail");
       }
     };
     footer.appendChild(queueBtn);
@@ -1126,28 +1855,28 @@ function buildTurnElement(turn, index) {
   if (caps.updateModelContext) {
     const quoteBtn = document.createElement("button");
     quoteBtn.className = "mini-btn";
-    quoteBtn.textContent = "引用给 Gemini";
+    quoteBtn.type = "button";
+    quoteBtn.textContent = t("quoteBtn");
     quoteBtn.onclick = async () => {
       try {
-        const tag = turn.msg_id ? `Codex ${turn.msg_id}` : `右侧 Codex 第 ${index + 1} 轮`;
+        const tag = turn.msg_id ? `Codex ${turn.msg_id}` : t("quoteTurnTag", index + 1);
         await app.updateModelContext({
           content: [{
             type: "text",
-            text: `[用户引用自 ${tag} 回复]\n${turn.text || ""}`,
+            text: `${t("quotePrefix", tag)}\n${turn.text || ""}`,
           }],
         });
         if (turn.msg_id) {
-          // Mark msg_id as already synced to prevent duplicate injection
           callTool("codex_dialogue_mark_synced", {
             ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
             msg_id: turn.msg_id,
             action: "mark_synced",
           }).catch(() => {});
         }
-        quoteBtn.textContent = "已挂载(自动去重) ✓";
-        setTimeout(() => { quoteBtn.textContent = "引用给 Gemini"; }, 1800);
+        quoteBtn.textContent = t("quotedBtn");
+        setTimeout(() => { quoteBtn.textContent = t("quoteBtn"); }, 1800);
       } catch (_e) {
-        quoteBtn.textContent = "挂载失败";
+        quoteBtn.textContent = t("quoteFail");
       }
     };
     footer.appendChild(quoteBtn);
@@ -1155,6 +1884,15 @@ function buildTurnElement(turn, index) {
 
   card.appendChild(footer);
   return card;
+}
+
+function rerenderAllTurns() {
+  const turnsEl = el("turns-slot");
+  if (!clientTurnsCache.length) return;
+  turnsEl.innerHTML = "";
+  clientTurnsCache.forEach((item) => {
+    turnsEl.appendChild(buildTurnElement(item.turn, item.idx));
+  });
 }
 
 function resetLiveCard() {
@@ -1171,9 +1909,9 @@ function ensureLiveCard() {
   const liveEl = el("streaming-slot");
   liveEl.innerHTML =
     `<div class="turn-codex streaming">` +
-    `<div class="turn-header"><span class="dot running"></span><strong>Codex（流式输出中）</strong>` +
+    `<div class="turn-header"><span class="dot running"></span><strong>${escapeHtml(t("codexStreaming"))}</strong>` +
     `<span id="live-step-badge" class="badge">running</span></div>` +
-    `<details id="live-reasoning-box" class="reasoning-box" style="display:none"><summary>思考中...</summary><div id="live-reasoning-text" class="reasoning-text"></div></details>` +
+    `<details id="live-reasoning-box" class="reasoning-box" style="display:none"><summary>${escapeHtml(t("thinking"))}</summary><div id="live-reasoning-text" class="reasoning-text"></div></details>` +
     `<div id="live-md-body" class="md-body"><div id="live-stable-blocks"></div><div id="live-tail-block"></div></div>` +
     `</div>`;
   liveCardMounted = true;
@@ -1204,20 +1942,18 @@ function updateLiveStreamingView(stepLabel) {
   if (!stableContainer || !tailContainer) return;
 
   if (!clientStreamText) {
-    tailContainer.innerHTML = `<span style="color:var(--fg-2)">${escapeHtml(step || "Codex 正在思考...")}</span>`;
+    tailContainer.innerHTML = `<span style="color:var(--fg-2)">${escapeHtml(step || t("thinkingWaiting"))}</span>`;
     return;
   }
 
-  // Hide raw <board_update> block while Codex is streaming it at the end of a reply
   const boardTagPos = clientStreamText.search(/<board_update>/i);
   const visibleStreamText = boardTagPos >= 0
-    ? clientStreamText.slice(0, boardTagPos).trimEnd() + "\n\n*(正在更新共享科研共识白板...)*"
+    ? clientStreamText.slice(0, boardTagPos).trimEnd() + "\n\n" + t("boardUpdating")
     : clientStreamText;
 
   const blocks = splitTopLevelBlocks(visibleStreamText);
   const stableCount = Math.max(0, blocks.length - 1);
 
-  // Append newly finalized blocks ONCE (cached forever for this turn!)
   while (renderedStableBlockCount < stableCount) {
     const div = document.createElement("div");
     div.innerHTML = renderMarkdownWithLatex(blocks[renderedStableBlockCount]);
@@ -1225,7 +1961,6 @@ function updateLiveStreamingView(stepLabel) {
     renderedStableBlockCount++;
   }
 
-  // Only re-render the single actively-growing tail paragraph
   const tailText = blocks[blocks.length - 1] || "";
   if (tailText !== lastRenderedTail) {
     lastRenderedTail = tailText;
@@ -1233,8 +1968,18 @@ function updateLiveStreamingView(stepLabel) {
   }
 }
 
-function applyState(state) {
+function scrollToBottom(smooth = false) {
   const streamEl = el("stream");
+  if (smooth) {
+    streamEl.scrollTo({ top: streamEl.scrollHeight, behavior: "smooth" });
+  } else {
+    streamEl.scrollTop = streamEl.scrollHeight;
+  }
+  isPinnedToBottom = true;
+  el("scroll-bottom-btn").classList.remove("visible");
+}
+
+function applyState(state) {
   const turnsEl = el("turns-slot");
   const emptyEl = el("empty-state");
   const sess = state?.session;
@@ -1242,6 +1987,7 @@ function applyState(state) {
   if (!sess) {
     emptyEl.style.display = "block";
     turnsEl.innerHTML = "";
+    clientTurnsCache = [];
     resetLiveCard();
     return;
   }
@@ -1252,18 +1998,25 @@ function applyState(state) {
     clientConvId = sess.conversation_id;
     clientTurnsEpoch = sess.turns_epoch ?? 1;
     turnsEl.innerHTML = "";
+    clientTurnsCache = [];
     const base = sess.turns_base_idx || 0;
     const turns = sess.turns || [];
-    turns.forEach((t, i) => turnsEl.appendChild(buildTurnElement(t, base + i)));
+    turns.forEach((turn, i) => {
+      clientTurnsCache.push({ turn, idx: base + i });
+      turnsEl.appendChild(buildTurnElement(turn, base + i));
+    });
     clientTotalTurns = sess.total_turns ?? (base + turns.length);
-    if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+    if (isPinnedToBottom) scrollToBottom();
   } else {
     const newTurns = sess.turns || [];
     if (newTurns.length > 0) {
       const base = sess.turns_base_idx ?? clientTotalTurns;
-      newTurns.forEach((t, i) => turnsEl.appendChild(buildTurnElement(t, base + i)));
+      newTurns.forEach((turn, i) => {
+        clientTurnsCache.push({ turn, idx: base + i });
+        turnsEl.appendChild(buildTurnElement(turn, base + i));
+      });
       clientTotalTurns = sess.total_turns ?? (base + newTurns.length);
-      if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+      if (isPinnedToBottom) scrollToBottom();
     }
   }
 
@@ -1292,14 +2045,14 @@ function applyState(state) {
   }
 
   updateLiveStreamingView(sess.streaming_step);
-  if (isPinnedToBottom) streamEl.scrollTop = streamEl.scrollHeight;
+  if (isPinnedToBottom) scrollToBottom();
 }
 
 async function callTool(name, args = {}) {
   const res = await app.callServerTool({ name, arguments: args });
   const sc = res?.structuredContent || {};
   if (res?.isError || sc.error) {
-    throw new Error(sc.error || res?.content?.[0]?.text || `工具调用失败: ${name}`);
+    throw new Error(sc.error || res?.content?.[0]?.text || t("toolErr", name));
   }
   return sc;
 }
@@ -1343,14 +2096,14 @@ async function refreshBoardDrawer() {
     const data = await callTool("codex_dialogue_board", selectedConvId ? { conversation_id: selectedConvId } : {});
     loadedBoardRev = data.board_rev ?? 0;
     loadedBoardConvId = data.conversation_id || selectedConvId;
-    el("board-rev-label").textContent = `共享科研共识白板 · rev ${loadedBoardRev}`;
+    el("board-rev-label").textContent = t("boardTitleRev", loadedBoardRev);
     el("board-rev-label").title = data.board_path || "";
     el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
     if (!boardEditMode) {
       el("board-editor").value = data.board_text || "";
     }
   } catch (err) {
-    el("board-preview").textContent = `加载白板失败：${err.message || err}`;
+    el("board-preview").textContent = t("boardLoadErr", err.message || err);
   }
 }
 
@@ -1359,67 +2112,52 @@ async function loadMeta() {
   metaLoaded = true;
   try {
     const meta = await callTool("codex_dialogue_meta", {});
-    const modelSel = el("model-select");
-    const models = meta?.models?.models || [];
-    if (models.length) {
-      modelSel.innerHTML = `<option value="">默认模型</option>`;
-      for (const m of models) {
-        const id = m.id || m.slug;
-        if (!id) continue;
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = m.display_name && m.display_name !== id ? `${m.display_name}` : id;
-        modelSel.appendChild(opt);
-      }
-      if (lastState?.session?.model) modelSel.value = lastState.session.model;
-    }
-
-    const q = meta?.quota || {};
-    const qBadge = el("quota-badge");
-    if (q.available && q.primary) {
-      const rem5h = Math.max(0, 100 - Math.round(q.primary.used_percent || 0));
-      const remWk = q.secondary ? Math.max(0, 100 - Math.round(q.secondary.used_percent || 0)) : null;
-      qBadge.textContent = remWk !== null ? `额度 5h:${rem5h}% · 周:${remWk}%` : `额度 5h:${rem5h}%`;
-    } else if (q.plan_type) {
-      qBadge.textContent = `订阅: ${q.plan_type}`;
-    } else {
-      qBadge.textContent = "Codex 官方直连";
-    }
+    cachedModels = meta?.models?.models || [];
+    cachedQuota = meta?.quota || {};
+    renderModelOptions();
+    renderQuotaDisplay();
+    if (lastState) renderTopbar(lastState);
   } catch (_e) {
-    el("quota-badge").textContent = "Codex 官方直连";
+    cachedQuota = {};
+    renderQuotaDisplay();
   }
+}
+
+function autoResizeInput() {
+  const inputEl = el("panel-input");
+  inputEl.style.height = "38px";
+  const next = Math.min(132, Math.max(38, inputEl.scrollHeight));
+  inputEl.style.height = `${next}px`;
 }
 
 function wireEvents() {
   const streamEl = el("stream");
+  const scrollBtn = el("scroll-bottom-btn");
   streamEl.addEventListener("scroll", () => {
     const gap = streamEl.scrollHeight - streamEl.scrollTop - streamEl.clientHeight;
     isPinnedToBottom = gap < 48;
+    scrollBtn.classList.toggle("visible", !isPinnedToBottom && streamEl.scrollHeight > streamEl.clientHeight + 60);
   });
+  scrollBtn.addEventListener("click", () => scrollToBottom(true));
 
-  el("conv-select").addEventListener("change", (e) => {
-    selectedConvId = e.target.value || null;
-    clientConvId = null;
-    clientTurnsEpoch = -1;
-    clientTotalTurns = 0;
-    clientStreamSeq = -1;
-    pollState();
-  });
-
-  el("agent-toggle").addEventListener("click", async () => {
+  // Route segmented switcher
+  const switchAgent = async (target) => {
+    if (lastState?.session?.active_agent === target) return;
     try {
-      const next = lastState?.session?.active_agent === "codex" ? "gemini" : "codex";
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        active_agent: next,
+        active_agent: target,
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "切换失败";
+      flashStatus(err.message || "Error");
     }
-  });
+  };
+  el("route-gemini").addEventListener("click", () => switchAgent("gemini"));
+  el("route-codex").addEventListener("click", () => switchAgent("codex"));
 
-  el("sandbox-toggle").addEventListener("click", async () => {
+  // Quick sandbox chip toggle
+  el("sandbox-chip").addEventListener("click", async () => {
     try {
       const next = lastState?.session?.sandbox === "workspace-write" ? "read-only" : "workspace-write";
       await callTool("codex_dialogue_config", {
@@ -1428,10 +2166,48 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "权限切换失败";
+      flashStatus(err.message || "Error");
     }
   });
 
+  // Sub-bar chips open settings drawer
+  el("model-chip").addEventListener("click", () => toggleSettingsDrawer());
+  el("sync-chip").addEventListener("click", () => toggleSettingsDrawer());
+  el("cwd-chip").addEventListener("click", () => toggleSettingsDrawer(true));
+  el("settings-toggle").addEventListener("click", () => toggleSettingsDrawer());
+  el("board-toggle").addEventListener("click", () => toggleBoardDrawer());
+  el("board-close-btn").addEventListener("click", () => toggleBoardDrawer(false));
+
+  // Language quick toggle & settings buttons
+  el("lang-toggle").addEventListener("click", () => setUiLanguage(activeLang === "zh" ? "en" : "zh"));
+  el("lang-en-btn").addEventListener("click", () => setUiLanguage("en"));
+  el("lang-zh-btn").addEventListener("click", () => setUiLanguage("zh"));
+
+  // Session switcher
+  el("conv-select").addEventListener("change", (e) => {
+    selectedConvId = e.target.value || null;
+    clientConvId = null;
+    clientTurnsEpoch = -1;
+    clientTotalTurns = 0;
+    clientTurnsCache = [];
+    clientStreamSeq = -1;
+    pollState();
+  });
+
+  // Sandbox select in settings
+  el("sandbox-select").addEventListener("change", async (e) => {
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        sandbox: e.target.value,
+      });
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Sync mode select
   el("sync-mode-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
@@ -1440,89 +2216,11 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "切换同步策略失败";
+      flashStatus(err.message || "Error");
     }
   });
 
-  el("board-toggle").addEventListener("click", () => {
-    const drawer = el("board-drawer");
-    const isOpen = drawer.classList.toggle("open");
-    if (isOpen) {
-      boardEditMode = false;
-      el("board-preview").style.display = "block";
-      el("board-editor").style.display = "none";
-      el("board-save-btn").style.display = "none";
-      el("board-edit-btn").textContent = "编辑";
-      refreshBoardDrawer();
-    }
-  });
-
-  el("board-edit-btn").addEventListener("click", () => {
-    boardEditMode = !boardEditMode;
-    el("board-preview").style.display = boardEditMode ? "none" : "block";
-    el("board-editor").style.display = boardEditMode ? "block" : "none";
-    el("board-save-btn").style.display = boardEditMode ? "inline-block" : "none";
-    el("board-edit-btn").textContent = boardEditMode ? "预览" : "编辑";
-    if (boardEditMode) el("board-editor").focus();
-  });
-
-  el("board-save-btn").addEventListener("click", async () => {
-    try {
-      const data = await callTool("codex_dialogue_board", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        board_text: el("board-editor").value,
-      });
-      boardEditMode = false;
-      loadedBoardRev = data.board_rev ?? loadedBoardRev;
-      el("board-rev-label").textContent = `共享科研共识白板 · rev ${loadedBoardRev}`;
-      el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
-      el("board-preview").style.display = "block";
-      el("board-editor").style.display = "none";
-      el("board-save-btn").style.display = "none";
-      el("board-edit-btn").textContent = "编辑";
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "保存白板失败";
-    }
-  });
-
-  // Independent Codex working directory drawer
-  el("cwd-toggle").addEventListener("click", () => {
-    const bar = el("cwd-bar");
-    const isOpen = bar.classList.toggle("open");
-    if (isOpen) {
-      el("cwd-input").value = lastState?.session?.codex_cwd || lastState?.session?.effective_cwd || "";
-      el("cwd-input").focus();
-    }
-  });
-
-  el("cwd-apply-btn").addEventListener("click", async () => {
-    const val = el("cwd-input").value.trim();
-    try {
-      await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        codex_cwd: val,
-      });
-      el("cwd-bar").classList.remove("open");
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "目录无效";
-    }
-  });
-
-  el("cwd-reset-btn").addEventListener("click", async () => {
-    try {
-      await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
-        codex_cwd: "",
-      });
-      el("cwd-bar").classList.remove("open");
-      pollState();
-    } catch (err) {
-      el("quota-badge").textContent = err.message || "重置失败";
-    }
-  });
-
+  // Model & effort selects
   el("model-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
@@ -1543,7 +2241,35 @@ function wireEvents() {
     } catch (_e) {}
   });
 
-  el("reset-thread-btn").addEventListener("click", async () => {
+  // CWD apply & reset
+  el("cwd-apply-btn").addEventListener("click", async () => {
+    const val = el("cwd-input").value.trim();
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        codex_cwd: val,
+      });
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  el("cwd-reset-btn").addEventListener("click", async () => {
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        codex_cwd: "",
+      });
+      el("cwd-input").value = lastState?.session?.cwd || "";
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // New Codex thread (both quick "+" and settings button)
+  const resetThread = async () => {
     try {
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
@@ -1551,10 +2277,13 @@ function wireEvents() {
       });
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "重置失败";
+      flashStatus(err.message || "Error");
     }
-  });
+  };
+  el("reset-thread-btn").addEventListener("click", resetThread);
+  el("new-thread-quick").addEventListener("click", resetThread);
 
+  // Cancel button
   el("cancel-btn").addEventListener("click", async () => {
     try {
       await callTool("codex_dialogue_cancel", selectedConvId ? { conversation_id: selectedConvId } : {});
@@ -1562,7 +2291,40 @@ function wireEvents() {
     } catch (_e) {}
   });
 
+  // Consensus Board editor
+  el("board-edit-btn").addEventListener("click", () => {
+    boardEditMode = !boardEditMode;
+    el("board-preview").style.display = boardEditMode ? "none" : "block";
+    el("board-editor").style.display = boardEditMode ? "block" : "none";
+    el("board-save-btn").style.display = boardEditMode ? "inline-block" : "none";
+    el("board-edit-btn").textContent = boardEditMode ? t("previewBtn") : t("editBtn");
+    if (boardEditMode) el("board-editor").focus();
+  });
+
+  el("board-save-btn").addEventListener("click", async () => {
+    try {
+      const data = await callTool("codex_dialogue_board", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        board_text: el("board-editor").value,
+      });
+      boardEditMode = false;
+      loadedBoardRev = data.board_rev ?? loadedBoardRev;
+      el("board-rev-label").textContent = t("boardTitleRev", loadedBoardRev);
+      el("board-preview").innerHTML = renderMarkdownWithLatex(data.board_text || "");
+      el("board-preview").style.display = "block";
+      el("board-editor").style.display = "none";
+      el("board-save-btn").style.display = "none";
+      el("board-edit-btn").textContent = t("editBtn");
+      pollState();
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Composer input + auto-resize
   const inputEl = el("panel-input");
+  inputEl.addEventListener("input", autoResizeInput);
+
   const sendNow = async () => {
     const text = inputEl.value.trim();
     if (!text || sendInFlight || lastState?.session?.status === "running") return;
@@ -1575,9 +2337,10 @@ function wireEvents() {
         text,
       });
       inputEl.value = "";
+      autoResizeInput();
       pollState();
     } catch (err) {
-      el("quota-badge").textContent = err.message || "发送失败";
+      flashStatus(err.message || "Error");
     } finally {
       sendInFlight = false;
       el("send-btn").disabled = lastState?.session?.status === "running";
@@ -1610,6 +2373,12 @@ app.ontoolresult = (result) => {
 };
 
 async function boot() {
+  try {
+    const saved = window.localStorage?.getItem("codex_dialogue_lang");
+    if (saved === "en" || saved === "zh" || saved === "auto") uiLangPref = saved;
+  } catch (_e) {}
+  activeLang = resolveLang(uiLangPref);
+  applyStaticTranslations();
   wireEvents();
   await app.connect();
   applyTheme(app.getHostContext());

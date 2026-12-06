@@ -16,8 +16,9 @@
 1. **零 Gemini 转述 + 非阻塞并发路由（`PreInvocation` Hook）**
    - 在 Antigravity 主聊天框输入 `@codex` / `>codex` / `切回Codex，...`，Hook 在调用 Gemini **之前**拦截并在后台提交给本机 Codex（~40 ms 释放主框，零 Gemini 改写与 Token 消耗）。
    - **后续追问默认粘性直连 Codex**；即使 Codex 正在后台思考或写代码，你随时可以输入 `@gemini` / `>gemini` / `切回Gemini，...` 切回 Gemini 对话，**绝不中断后台运行中的 Codex**。
-2. **右侧原生 MCP App 流式数学面板（SEP-1865 `aux_pane`）**
-   - 基于官方 `@modelcontextprotocol/ext-apps` + `marked` + `KaTeX` 打包为单文件视图，原生跟随 Antigravity 深/浅主题。
+2. **右侧原生 MCP App 流式数学面板（SEP-1865 `aux_pane`，支持中/英双语一键切换）**
+   - 基于官方 `@modelcontextprotocol/ext-apps` + `marked` + `KaTeX` 打包为单文件视图，原生跟随 Antigravity 深/浅主题与系统语言，顶部一键 **`EN / 中`** 切换并持久化保存。
+   - **紧凑两行顶栏 + 折叠式网格设置抽屉与共识白板抽屉**，底部追问输入框严格固定在视口最下方，支持自动增高、独立滚动区与悬浮“回到底部”按钮。
    - 增量轮询（只传新增字符增量，零主模型 Token）+ 顶层段落缓存 KaTeX 流式渲染，支持 `$$...$$` / `$...$` / `\[...\]` / `\(...\)` 与思考过程折叠、中断生成、一键复制、一键去重引用给 Gemini。
 3. **三层记忆架构（顺应原生自动压缩，杜绝历史倒灌与回音室）**
    - **第一层（各自原生记忆）**：Gemini（Antigravity 原生）与 Codex（`codex app-server` 原生持久线程与 `model_auto_compact_token_limit` 自动压缩）各管各的记忆，监听 `thread/compacted` 事件透明提示，不人为对抗原生压缩与 Prompt Cache。
@@ -59,7 +60,7 @@ chmod +x install.sh
 ```
 
 安装完成后无需重启 Antigravity（插件会自动被 `~/.gemini/config/plugins/codex-dialogue` 发现）：
-1. 在右侧辅助面板点 **`+` → `Codex 对话`** 打开流式面板；
+1. 在右侧辅助面板点 **`+` → `Codex Dialogue`** 打开流式面板；
 2. 在主聊天框直接开始使用！
 
 ---
@@ -70,12 +71,13 @@ chmod +x install.sh
 | :--- | :--- | :--- |
 | **切换到 Codex 并提问** | `@codex 你的问题` / `>codex 你的问题` / `切回Codex，你的问题` | 也可直接在侧栏底部输入框追问 |
 | **连续追问 Codex** | 直接发送普通消息（粘性保持 Codex，零 Gemini 调用） | 右侧实时流式渲染公式与思考过程 |
-| **随时切回 Gemini（不中断 Codex）** | `@gemini 你的问题` / `>gemini 你的问题` / `切回Gemini，你的问题` | 点击顶部 `主框路由` 胶囊切换 |
+| **随时切回 Gemini（不中断 Codex）** | `@gemini 你的问题` / `>gemini 你的问题` / `切回Gemini，你的问题` | 点击顶部 `Gemini / Codex` 分段开关 |
 | **单轮精准同步对方最近 1 轮** | `@codex +sync 请审查证明` / `切回Gemini，+sync 请核对公式` | 点卡片底部 `引用给 Gemini`（自动去重）或 `同步给 Gemini` |
-| **中断运行中的 Codex** | `@codex:cancel` / `>codex:cancel` | 点击顶部红色 `中断生成` 按钮 |
-| **切换代码读写 / 只读模式** | `@codex:code 你的任务` / `@codex:read 你的问题` | 点击顶部 `权限: 只读讨论` 切换 |
-| **为 Codex 指定独立工作目录** | `@codex:cwd /目标路径`（`@codex:cwd default` 恢复跟随） | 点击第二行 `目录: 跟随(...)` 编辑 |
-| **查看或编辑共享共识白板** | 直接对任一模型说“将已验证结论更新到共识白板” | 点击顶部 `共识白板` 展开预览或编辑 |
+| **中断运行中的 Codex** | `@codex:cancel` / `>codex:cancel` | 点击顶部红色 `■ 中断` 按钮 |
+| **切换代码读写 / 只读模式** | `@codex:code 你的任务` / `@codex:read 你的问题` | 点击第二行 `只读 / 读写` 标签或展开 `⚙` 设置抽屉 |
+| **为 Codex 指定独立工作目录** | `@codex:cwd /目标路径`（`@codex:cwd default` 恢复跟随） | 点 `⚙` 设置抽屉中的 `Codex 工作目录` 编辑 |
+| **查看或编辑共享共识白板** | 直接对任一模型说“将已验证结论更新到共识白板” | 点击顶部 `白板` 展开预览或编辑 |
+| **切换面板中英文界面** | — | 点击右上角 `EN / 中` 按钮一键切换并自动记住 |
 
 ---
 
