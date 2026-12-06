@@ -32,16 +32,13 @@
 
 ## 系统架构
 
-```mermaid
-flowchart TD
-    U["Antigravity 原生主输入框 (@codex / >codex / 切回Gemini)"] --> H["PreInvocation Hook (hook_router.py)"]
-    H -->|"Gemini 模式 (附带变更白板 / +sync 精准同步)"| G["Antigravity 原生 Gemini 会话"]
-    H -->|"Codex 模式 (40ms 非阻塞返回, 零 Gemini 调用)"| B["bridge_server.py (MCP Server + 本地回环桥接)"]
-    B <-->|"官方 codex app-server --stdio (持久化 thread + developerInstructions)"| C["本机官方 Codex (ChatGPT 订阅)"]
-    B <-->|"增量 delta 轮询 (零 Gemini Token)"| UI["右侧 aux_pane MCP App (流式 KaTeX + 共识白板抽屉)"]
-    B <--> M["memory_store.py (shared_board.md + archive.jsonl)"]
-    G -.->|"按需读取白板 / G#N & C#N 档案"| M
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/architecture-light.svg" />
+    <img alt="Antigravity Codex Dialogue 系统架构图" src="./docs/architecture-light.svg" width="100%" />
+  </picture>
+</p>
 
 ---
 

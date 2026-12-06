@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 680" width="1120" height="680" role="img" aria-label="Antigravity Codex Dialogue Architecture">
+  <defs>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .title { font-size: 20px; font-weight: 700; fill: #f0f6fc; }
+      .subtitle { font-size: 12.5px; fill: #8b949e; }
+      .zone-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+      .card-title { font-size: 13.5px; font-weight: 700; }
+      .tier-title { font-size: 13px; font-weight: 700; }
+      .card-sub { font-size: 11px; fill: #8b949e; }
+      .tier-sub { font-size: 10.5px; fill: #8b949e; }
+      .bullet { font-size: 11.5px; fill: #e6edf3; }
+      .tier-bullet { font-size: 11px; fill: #e6edf3; }
+      .mono-sm { font-size: 10.5px; }
+      .mono-xs { font-size: 10px; fill: #79c0ff; }
+      .pill-text { font-size: 10.5px; font-weight: 600; }
+    </style>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.32"/>
+    </filter>
+    <linearGradient id="top-accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="50%" stop-color="#58a6ff"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <marker id="arr-indigo" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#818cf8"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Framed Canvas -->
+  <rect x="1" y="1" width="1118" height="678" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.2"/>
+  <rect x="36" y="14" width="120" height="4" rx="2" fill="url(#top-accent)"/>
+
+  <!-- Header -->
+  <text x="36" y="42" class="font title">Antigravity Codex Dialogue — System Architecture</text>
+  <text x="36" y="63" class="font subtitle">Zero-paraphrase PreInvocation routing · Non-blocking parallel sessions · Three-tier memory with native auto-compaction</text>
+  <rect x="866" y="26" width="226" height="24" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <circle cx="881" cy="38" r="3.5" fill="#34d399"/>
+  <text x="892" y="42" class="font pill-text" fill="#c9d1d9">MCP Apps SEP-1865 · Official Codex</text>
+
+  <!-- ==================== ZONE 1: ANTIGRAVITY DESKTOP ==================== -->
+  <rect x="28" y="82" width="1064" height="248" rx="14" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+  <rect x="44" y="94" width="212" height="22" rx="11" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+  <text x="150" y="109" text-anchor="middle" class="font zone-label" fill="#a5b4fc">Google Antigravity Desktop</text>
+
+  <!-- Card 1A: Native Chat Canvas -->
+  <g filter="url(#shadow)">
+    <rect x="48" y="132" width="268" height="178" rx="11" fill="#0d1117" stroke="#30363d" stroke-width="1.3"/>
+  </g>
+  <rect x="48" y="132" width="268" height="34" rx="11" fill="#21262d"/>
+  <rect x="48" y="155" width="268" height="11" fill="#21262d"/>
+  <circle cx="64" cy="149" r="4" fill="#8b949e"/>
+  <text x="76" y="154" class="font card-title" fill="#e6edf3">Native Chat Canvas</text>
+
+  <rect x="60" y="175" width="244" height="22" rx="6" fill="#1e1b4b" stroke="#4f46e5" stroke-width="0.9"/>
+  <text x="70" y="190" class="mono mono-sm" fill="#c7d2fe">@codex · &gt;codex · switch</text>
+  <rect x="60" y="202" width="244" height="22" rx="6" fill="#13233a" stroke="#1f6feb" stroke-width="0.9"/>
+  <text x="70" y="217" class="mono mono-sm" fill="#79c0ff">@gemini · &gt;gemini · switch</text>
+
+  <text x="64" y="244" class="font bullet">• Sticky per-conversation routing</text>
+  <text x="64" y="263" class="font bullet">• +sync single-turn context override</text>
+  <text x="64" y="282" class="font bullet">• @codex:code · :read · :cwd · :cancel</text>
+  <text x="64" y="300" class="font card-sub">Main box unlocks in ~40 ms</text>
+
+  <!-- Card 1B: PreInvocation Hook -->
+  <g filter="url(#shadow)">
+    <rect x="372" y="132" width="276" height="84" rx="11" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.5"/>
+  </g>
+  <circle cx="388" cy="153" r="4" fill="#818cf8"/>
+  <text x="400" y="158" class="font card-title" fill="#c7d2fe">PreInvocation Hook</text>
+  <text x="634" y="158" text-anchor="end" class="mono card-sub">hook_router.py</text>
+  <text x="388" y="181" class="font bullet">• Intercepts raw input before Gemini runs</text>
+  <text x="388" y="200" class="font bullet">• Codex turns: async submit + terminate</text>
+
+  <!-- Card 1C: Right aux_pane MCP App -->
+  <g filter="url(#shadow)">
+    <rect x="372" y="230" width="276" height="80" rx="11" fill="#0d1117" stroke="#6366f1" stroke-width="1.3"/>
+  </g>
+  <circle cx="388" cy="249" r="4" fill="#818cf8"/>
+  <text x="400" y="254" class="font card-title" fill="#a5b4fc">Right aux_pane MCP App</text>
+  <text x="634" y="254" text-anchor="end" class="mono card-sub">SEP-1865</text>
+  <text x="388" y="276" class="font bullet">• Live KaTeX &amp; Markdown streaming</text>
+  <text x="388" y="295" class="font bullet">• Board drawer &amp; ID-dedup quote</text>
+
+  <!-- Card 1D: Gemini Native Session -->
+  <g filter="url(#shadow)">
+    <rect x="756" y="132" width="314" height="178" rx="11" fill="#13233a" stroke="#388bfd" stroke-width="1.5"/>
+  </g>
+  <circle cx="772" cy="154" r="4" fill="#58a6ff"/>
+  <text x="784" y="159" class="font card-title" fill="#79c0ff">Gemini Native Session</text>
+  <rect x="948" y="143" width="108" height="22" rx="11" fill="#161b22" stroke="#388bfd" stroke-width="1"/>
+  <text x="1002" y="158" text-anchor="middle" class="font pill-text" fill="#79c0ff">rules/AGENTS.md</text>
+  <text x="772" y="189" class="font bullet">• Independent Antigravity trajectory</text>
+  <text x="772" y="209" class="font bullet">• Native auto-compaction &amp; /compact</text>
+  <text x="772" y="229" class="font bullet">• Board diff injected only when rev changes</text>
+  <text x="772" y="249" class="font bullet">• Chats concurrently while Codex runs</text>
+  <text x="772" y="273" class="font card-sub">Reads *.board.md &amp; *.archive.jsonl on demand</text>
+  <rect x="772" y="282" width="282" height="19" rx="5" fill="#0d1117" stroke="#1f6feb" stroke-width="0.9"/>
+  <text x="782" y="295" class="mono mono-xs">transcript.jsonl → archived as G#1, G#2...</text>
+
+  <!-- Arrows inside Zone 1 -->
+  <line x1="316" y1="174" x2="370" y2="174" stroke="#818cf8" stroke-width="2" marker-end="url(#arr-indigo)"/>
+  <line x1="648" y1="174" x2="754" y2="174" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <rect x="657" y="151" width="88" height="18" rx="9" fill="#161b22" stroke="#388bfd" stroke-width="1"/>
+  <text x="701" y="164" text-anchor="middle" class="font pill-text" fill="#79c0ff">Gemini mode</text>
+
+  <!-- ==================== ZONE 2: LOCAL BRIDGE PROCESS ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="378" width="620" height="100" rx="13" fill="#0d1117" stroke="#6366f1" stroke-width="1.6"/>
+  </g>
+  <rect x="44" y="390" width="218" height="22" rx="11" fill="#1e1b4b" stroke="#6366f1" stroke-width="1"/>
+  <text x="153" y="405" text-anchor="middle" class="font zone-label" fill="#a5b4fc">Local Plugin Bridge (Python)</text>
+  <text x="276" y="406" class="font card-title" fill="#f0f6fc">bridge_server.py</text>
+  <text x="630" y="406" text-anchor="end" class="mono card-sub">zero external deps · 1 process</text>
+  <text x="46" y="436" class="font bullet">• MCP Server (stdio) + App-only incremental delta tools (since_turn_idx, stream_offset)</text>
+  <text x="46" y="458" class="font bullet">• Loopback HTTP bridge (127.0.0.1 + token) + Async worker + &lt;board_update&gt; merger</text>
+
+  <!-- Arrows between Zone 1 and Zone 2 -->
+  <path d="M 372 198 L 344 198 L 344 376" fill="none" stroke="#818cf8" stroke-width="2" marker-end="url(#arr-indigo)"/>
+  <rect x="256" y="341" width="176" height="20" rx="10" fill="#161b22" stroke="#6366f1" stroke-width="1"/>
+  <text x="344" y="355" text-anchor="middle" class="font pill-text" fill="#a5b4fc">Codex route · 127.0.0.1 HTTP</text>
+
+  <line x1="530" y1="312" x2="530" y2="376" stroke="#818cf8" stroke-width="2" marker-start="url(#arr-indigo)" marker-end="url(#arr-indigo)"/>
+  <rect x="454" y="341" width="152" height="20" rx="10" fill="#161b22" stroke="#6366f1" stroke-width="1"/>
+  <text x="530" y="355" text-anchor="middle" class="font pill-text" fill="#a5b4fc">Delta poll · 0 Gemini tok</text>
+
+  <!-- ==================== ZONE 3 LEFT: OFFICIAL CODEX ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="530" width="620" height="122" rx="13" fill="#0b2e23" stroke="#10b981" stroke-width="1.6"/>
+  </g>
+  <rect x="44" y="542" width="210" height="22" rx="11" fill="#161b22" stroke="#10b981" stroke-width="1"/>
+  <text x="149" y="557" text-anchor="middle" class="font zone-label" fill="#6ee7b7">Local Official OpenAI Codex</text>
+  <text x="268" y="558" class="mono card-title" fill="#6ee7b7">codex app-server --stdio</text>
+  <rect x="498" y="542" width="134" height="22" rx="11" fill="#161b22" stroke="#10b981" stroke-width="1"/>
+  <text x="565" y="557" text-anchor="middle" class="font pill-text" fill="#6ee7b7">ChatGPT Subscription</text>
+  <text x="46" y="586" class="font bullet">• Reuses official client &amp; ChatGPT subscription (zero proxy, zero cookie extraction)</text>
+  <text x="46" y="606" class="font bullet">• Persistent native thread + developerInstructions peer role (cached prefix)</text>
+  <text x="46" y="626" class="font bullet">• Native auto-compaction (thread/compacted) + read-only / workspace-write / custom cwd</text>
+
+  <!-- Arrow Bridge <-> Codex -->
+  <line x1="338" y1="480" x2="338" y2="528" stroke="#34d399" stroke-width="2" marker-start="url(#arr-emerald)" marker-end="url(#arr-emerald)"/>
+  <rect x="184" y="494" width="308" height="20" rx="10" fill="#161b22" stroke="#10b981" stroke-width="1"/>
+  <text x="338" y="508" text-anchor="middle" class="font pill-text" fill="#6ee7b7">Official JSON-RPC · item/agentMessage/delta</text>
+
+  <!-- ==================== ZONE 3 RIGHT: THREE-TIER MEMORY ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="692" y="378" width="400" height="274" rx="13" fill="#2e2009" stroke="#d97706" stroke-width="1.6"/>
+  </g>
+  <rect x="708" y="390" width="212" height="22" rx="11" fill="#161b22" stroke="#d97706" stroke-width="1"/>
+  <text x="814" y="405" text-anchor="middle" class="font zone-label" fill="#fcd34d">Three-Tier Memory Store</text>
+  <text x="1074" y="405" text-anchor="end" class="mono card-sub">memory_store.py</text>
+
+  <!-- Tier 1 box -->
+  <rect x="708" y="424" width="368" height="62" rx="9" fill="#0d1117" stroke="#d97706" stroke-width="1"/>
+  <text x="722" y="444" class="font tier-title" fill="#fcd34d">Tier 1 · Independent Native Memory</text>
+  <text x="722" y="462" class="font tier-bullet">Both agents keep native threads &amp; native auto-compaction</text>
+  <text x="722" y="477" class="font tier-sub">Zero bulk transcript dumps · Preserves Prompt Cache</text>
+
+  <!-- Tier 2 box -->
+  <rect x="708" y="498" width="368" height="66" rx="9" fill="#0d1117" stroke="#d97706" stroke-width="1"/>
+  <text x="722" y="518" class="font tier-title" fill="#fcd34d">Tier 2 · Shared Consensus Board (*.board.md)</text>
+  <text x="722" y="536" class="font tier-bullet">Separates [Verified | Evidence] vs [Unverified / Disputes]</text>
+  <text x="722" y="552" class="font tier-sub">board_rev gated (0 tokens if unchanged) · User-editable</text>
+
+  <!-- Tier 3 box -->
+  <rect x="708" y="576" width="368" height="62" rx="9" fill="#0d1117" stroke="#d97706" stroke-width="1"/>
+  <text x="722" y="596" class="font tier-title" fill="#fcd34d">Tier 3 · Unabridged Archive (*.archive.jsonl)</text>
+  <text x="722" y="614" class="font tier-bullet">Stable IDs (G#N / C#N) · Manual / Recent-1 / Full modes</text>
+  <text x="722" y="629" class="font tier-sub">Strict message-ID deduplication across quote &amp; +sync</text>
+
+  <!-- Arrow Bridge <-> Memory Store -->
+  <line x1="650" y1="428" x2="690" y2="428" stroke="#fbbf24" stroke-width="2" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)"/>
+
+  <!-- Arrow Gemini <-> Memory Store -->
+  <line x1="912" y1="312" x2="912" y2="376" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="5 4" marker-start="url(#arr-amber)" marker-end="url(#arr-amber)"/>
+  <rect x="814" y="341" width="196" height="20" rx="10" fill="#161b22" stroke="#d97706" stroke-width="1"/>
+  <text x="912" y="355" text-anchor="middle" class="font pill-text" fill="#fcd34d">On-demand board &amp; archive</text>
+</svg>

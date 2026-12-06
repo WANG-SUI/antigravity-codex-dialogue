@@ -34,16 +34,13 @@
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    U["Antigravity Native Chat Box (@codex / >codex / switch to gemini)"] --> H["PreInvocation Hook (hook_router.py)"]
-    H -->|"Gemini Mode (changed board / +sync only)"| G["Antigravity Native Gemini Session"]
-    H -->|"Codex Mode (40ms non-blocking, zero Gemini call)"| B["bridge_server.py (MCP Server + Local Loopback Bridge)"]
-    B <-->|"Official codex app-server --stdio (persistent thread + developerInstructions)"| C["Local Official Codex Client (ChatGPT Subscription)"]
-    B <-->|"Incremental delta polling (zero Gemini tokens)"| UI["Right aux_pane MCP App (Streaming KaTeX + Consensus Board)"]
-    B <--> M["memory_store.py (shared_board.md + archive.jsonl)"]
-    G -.->|"On-demand read of board / G#N & C#N archive"| M
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./docs/architecture-light.svg" />
+    <img alt="Antigravity Codex Dialogue System Architecture" src="./docs/architecture-light.svg" width="100%" />
+  </picture>
+</p>
 
 ---
 
