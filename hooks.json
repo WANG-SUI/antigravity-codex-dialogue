@@ -1,0 +1,11 @@
+{
+  "codex-dialogue-router": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hook_router.py",
+        "timeout": 600
+      }
+    ]
+  }
+}

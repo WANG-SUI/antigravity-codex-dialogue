@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "dialogue": {
+      "command": "python3",
+      "args": [
+        "${PLUGIN_ROOT}/bridge_server.py",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ],
+      "env": {
+        "CODEX_PERSIST_THREADS": "1"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "codex-dialogue",
+  "displayName": "Codex Dialogue",
+  "version": "0.3.0",
+  "description": "Equal, multi-turn cross-model research dialogue between Gemini and local official OpenAI Codex inside Antigravity Desktop, featuring zero-paraphrase PreInvocation routing, three-tier memory with shared consensus board, and a streaming KaTeX MCP App side panel.",
+  "author": {
+    "name": "WANG-SUI",
+    "url": "https://github.com/WANG-SUI"
+  },
+  "repository": "https://github.com/WANG-SUI/antigravity-codex-dialogue",
+  "suggestedPrompts": [
+    "打开 Codex 对话面板",
+    "@codex 请帮我梳理这个问题的数学建模思路",
+    "切回Gemini，+sync 请交叉审查上面 Codex 的推导步骤"
+  ]
+}
