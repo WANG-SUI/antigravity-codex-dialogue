@@ -14,12 +14,15 @@ SYNC_TAG = "[跨模型讨论同步 — Codex 原文回复]"
 BOARD_TAG = "[共享科研共识白板更新]"
 
 _USER_REQ_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL)
+_ATTACHED_CTX_LINE_RE = re.compile(r"^\s*Attached context:[^\n]*(?:\n+|$)", re.IGNORECASE)
+_SELF_APP_CTX_RE = re.compile(r"open_codex_dialogue|codex-dialogue", re.IGNORECASE)
 _PREFIX_RE = re.compile(
     r"^\s*(?:@|>)(codex(?::(?:code|read|cancel|cwd))?|gemini)(?=$|[\s:：,，;；!！?？])[\s:：,，]*",
     re.IGNORECASE,
 )
 _NATURAL_SWITCH_RE = re.compile(
-    r"^\s*(?:切回|切换到|回到|转回|switch\s+to|back\s+to)\s*(gemini|codex)"
+    r"^\s*(?:切换回|切换到|切换为|切换|切回|切到|回到|转回|转到|换回|换到|"
+    r"switch\s+(?:back\s+)?to|back\s+to|return\s+to)\s*(gemini|codex)"
     r"(?:\s*(?:处理|模式|对话|吧|一下))?"
     r"(?=$|[\s:：,，;；!！?？。\.])[\s:：,，;；!！?？。\.]*",
     re.IGNORECASE,
@@ -49,15 +52,28 @@ DEFAULT_BOARD_TEMPLATE = """# 科研讨论共识白板
 def parse_routing_input(text: str) -> tuple[Optional[str], Optional[str], str, Optional[str], bool]:
     """Return (target_agent, sandbox_override, cleaned_body, special_cmd, force_sync)."""
     raw = text or ""
+    # Antigravity prepends "Attached context: ..." lines before the user's actual text
+    # when context pills (such as MCP App quotes or @file mentions) are attached.
+    kept_attached: list[str] = []
+    rest = raw
+    while True:
+        am = _ATTACHED_CTX_LINE_RE.match(rest)
+        if not am:
+            break
+        line = am.group(0).strip()
+        if line and not _SELF_APP_CTX_RE.search(line):
+            kept_attached.append(line)
+        rest = rest[am.end():]
+
     target: Optional[str] = None
     sandbox_override: Optional[str] = None
     special_cmd: Optional[str] = None
-    body = raw.strip()
+    body = rest.strip()
 
-    m = _PREFIX_RE.match(raw)
+    m = _PREFIX_RE.match(rest)
     if m:
         token = m.group(1).lower()
-        body = raw[m.end():].strip()
+        body = rest[m.end():].strip()
         if token == "gemini":
             target = "gemini"
         elif token == "codex:code":
@@ -71,10 +87,10 @@ def parse_routing_input(text: str) -> tuple[Optional[str], Optional[str], str, O
         else:
             target = "codex"
     else:
-        nm = _NATURAL_SWITCH_RE.match(raw)
+        nm = _NATURAL_SWITCH_RE.match(rest)
         if nm:
             target = nm.group(1).lower()
-            body = raw[nm.end():].strip()
+            body = rest[nm.end():].strip()
             if not body:
                 special_cmd = "switch_only"
 
@@ -84,6 +100,10 @@ def parse_routing_input(text: str) -> tuple[Optional[str], Optional[str], str, O
         if sm:
             force_sync = True
             body = body[sm.end():].strip()
+
+    if kept_attached and target != "gemini" and special_cmd not in {"cancel", "cwd", "switch_only"}:
+        prefix = "\n".join(kept_attached)
+        body = f"{prefix}\n\n{body}" if body else prefix
 
     return target, sandbox_override, body, special_cmd, force_sync
 

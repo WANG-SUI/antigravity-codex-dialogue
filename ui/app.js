@@ -88,7 +88,7 @@ const I18N = {
     queuedBtn: "Queued ✓",
     queueFail: "Failed",
     quoteBtn: "Quote to Gemini",
-    quotedBtn: "Attached ✓",
+    quotedBtn: "Quoted → Gemini ✓",
     quoteFail: "Failed",
     quotePrefix: (tag) => `[Quoted from ${tag}]`,
     quoteTurnTag: (n) => `Codex turn #${n}`,
@@ -179,7 +179,7 @@ const I18N = {
     queuedBtn: "已排队 ✓",
     queueFail: "失败",
     quoteBtn: "引用给 Gemini",
-    quotedBtn: "已挂载 ✓",
+    quotedBtn: "已引用并切回 Gemini ✓",
     quoteFail: "失败",
     quotePrefix: (tag) => `[用户引用自 ${tag} 回复]`,
     quoteTurnTag: (n) => `右侧 Codex 第 ${n} 轮`,
@@ -872,6 +872,12 @@ function buildTurnElement(turn, index) {
             action: "mark_synced",
           }).catch(() => {});
         }
+        // Automatically switch main-box route back to Gemini (without cancelling Codex)
+        // so the user's next message with this quote goes straight to Gemini.
+        callTool("codex_dialogue_config", {
+          ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+          active_agent: "gemini",
+        }).then(() => pollState()).catch(() => {});
         quoteBtn.textContent = t("quotedBtn");
         setTimeout(() => { quoteBtn.textContent = t("quoteBtn"); }, 1800);
       } catch (_e) {
