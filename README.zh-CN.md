@@ -45,10 +45,11 @@
 
 ## 前置条件与安装
 
-### 前置条件
+### 前置条件与平台支持
 - **Google Antigravity Desktop**（支持 MCP Apps 与 `PreInvocation` Hooks 的桌面版）
 - **本机已安装并登录 OpenAI 官方 Codex**（ChatGPT macOS 客户端内置 `codex` CLI 或独立安装的官方 `codex` CLI，保持登录状态）
 - **Python 3.9+**（零外部第三方依赖，macOS 系统自带 `python3` 即可直接运行）
+- **平台兼容状态**：已在 **macOS**（Apple Silicon，兼容 ChatGPT.app 内置与独立 Codex CLI）实测通过；**Linux** 理论上通用（暂未实测）；**Windows** 安装脚本暂未提供，欢迎社区 PR。
 
 ### 一键安装（macOS / Linux）
 
@@ -91,7 +92,8 @@ python3 ui/build.py
 
 ---
 
-## 致谢与开源许可
+## 致谢、开源许可与免责声明
 
 - 本项目以 **MIT License** 开源（见 [LICENSE](./LICENSE)）。
 - 底层官方 `codex app-server` 桥接核心复用了 [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp)（MIT），前端打包复用了官方 `@modelcontextprotocol/ext-apps`、`marked` 与 `KaTeX`（MIT），完整第三方许可声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+- **免责声明**：本项目为独立的非官方开源社区插件，与 Google 或 OpenAI 无任何隶属、背书或合作关系。

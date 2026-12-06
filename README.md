@@ -47,10 +47,11 @@
 
 ## Prerequisites & Installation
 
-### Prerequisites
+### Prerequisites & Platform Support
 - **Google Antigravity Desktop** (with MCP Apps & `PreInvocation` Hooks support)
 - **Local Official OpenAI Codex** installed and signed in (either bundled inside ChatGPT macOS app or standalone `codex` CLI)
 - **Python 3.9+** (zero external `pip` dependencies; macOS system `python3` works out of the box)
+- **Platform status**: Tested on **macOS** (Apple Silicon, ChatGPT.app bundled Codex CLI & standalone CLI). **Linux** should work with the same installer (untested). **Windows** installer script is not included yet — PRs welcome!
 
 ### Quick Install (macOS / Linux)
 
@@ -93,7 +94,8 @@ python3 ui/build.py
 
 ---
 
-## Credits & License
+## Credits, License & Disclaimer
 
 - Released under the **MIT License** ([LICENSE](./LICENSE)).
 - Built on top of [`poliucode/antigravity-codex-mcp`](https://github.com/poliucode/antigravity-codex-mcp) (MIT) for the official `codex app-server` protocol bridge, and bundles official `@modelcontextprotocol/ext-apps`, `marked`, and `KaTeX` (all MIT). See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for full notices and local patches.
+- **Disclaimer**: This is an independent, unofficial open-source community plugin and is not affiliated with, endorsed by, or sponsored by Google or OpenAI.
