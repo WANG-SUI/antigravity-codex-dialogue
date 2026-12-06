@@ -46,13 +46,39 @@ def main() -> None:
         _emit({})
         return
 
+    hook_event = payload.get("hookEventName") or "PreInvocation"
+    runtime = _load_runtime()
+
+    if hook_event == "SessionStart":
+        if runtime and runtime.get("port") and runtime.get("token"):
+            start_body = json.dumps({
+                "conversation_id": payload.get("conversationId") or "",
+                "cwd": payload.get("cwd") or ((payload.get("workspacePaths") or [""])[0]),
+                "transcript_path": payload.get("transcriptPath") or "",
+            }, ensure_ascii=True).encode("utf-8")
+            start_req = urllib.request.Request(
+                f"http://127.0.0.1:{runtime['port']}/session_start",
+                data=start_body,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Bridge-Token": runtime["token"],
+                },
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(start_req, timeout=4):
+                    pass
+            except Exception:
+                pass
+        _emit({})
+        return
+
     inv_num = payload.get("invocationNum", 0)
     if inv_num != 0:
         _emit({})
         return
 
     user_input = (payload.get("lastUserInput") or "").strip()
-    runtime = _load_runtime()
     if not runtime or not runtime.get("port") or not runtime.get("token"):
         if _CODEX_PREFIX_RE.match(user_input):
             _emit({

@@ -41,7 +41,15 @@ const I18N = {
     cwdCustomLabel: (name) => `Custom: ${name}`,
     cwdPlaceholder: "Absolute path, e.g. ~/Desktop/other-repo",
     newThreadTip: "Start a fresh Codex thread (normal compaction is handled natively by Codex)",
+    newPageTip: "Open a fresh blank Codex page",
     newThreadBtn: "New Thread",
+    resumeRecent: "Or continue a recent session:",
+    toastToCodex: "✓ Main chat → Codex (0 Gemini tokens)",
+    toastToGemini: "✓ Main chat → Gemini",
+    toastToGeminiBg: "✓ Main chat → Gemini (Codex running in background)",
+    toastFreshPage: "Fresh Codex page ready — send a message to bind",
+    routePillCodex: "⇄ Main chat switched → Codex",
+    routePillGemini: "⇄ Main chat switched → Gemini",
     lblSession: "Session",
     lblModel: "Model",
     lblEffort: "Reasoning Effort",
@@ -132,7 +140,15 @@ const I18N = {
     cwdCustomLabel: (name) => `独立: ${name}`,
     cwdPlaceholder: "输入绝对路径，例如 ~/Desktop/other-repo",
     newThreadTip: "开启全新 Codex 线程（日常压缩由 Codex 原生自动决定）",
+    newPageTip: "切换到全新空白 Codex 页面",
     newThreadBtn: "新线程",
+    resumeRecent: "或继续最近的历史会话：",
+    toastToCodex: "✓ 主框已切换至 Codex（零 Gemini 消耗）",
+    toastToGemini: "✓ 主框已切换至 Gemini",
+    toastToGeminiBg: "✓ 主框已切换至 Gemini（Codex 仍在后台运行）",
+    toastFreshPage: "已打开全新空白页面，在左侧发消息即自动绑定",
+    routePillCodex: "⇄ 主框已切换至 Codex",
+    routePillGemini: "⇄ 主框已切换至 Gemini",
     lblSession: "当前会话",
     lblModel: "模型",
     lblEffort: "思考强度",
@@ -200,10 +216,20 @@ let cachedModels = [];
 let selectedConvId = null;
 let lastState = null;
 let pollInFlight = false;
+let pollQueued = false;
 let sendInFlight = false;
 let pollTimer = null;
+let toastTimer = null;
 let isPinnedToBottom = true;
 let metaLoaded = false;
+
+// Standby ("Fresh New Codex Page") & route switch notification state
+let standbyMode = false;
+let standbySinceHookSeq = -1;
+let initialOpenHandled = false;
+let lastKnownConvId = null;
+let lastKnownAgent = null;
+let lastKnownRouteSeq = -1;
 
 // Incremental turns state
 let clientConvId = null;
@@ -483,7 +509,7 @@ function applyStaticTranslations() {
   el("settings-toggle").title = t("settingsTip");
   el("lang-toggle").textContent = t("langToggleLabel");
   el("lang-toggle").title = t("langToggleTip");
-  el("new-thread-quick").title = t("newThreadTip");
+  el("new-thread-quick").title = t("newPageTip");
 
   // Settings drawer labels & options
   el("lbl-session").textContent = t("lblSession");
@@ -524,7 +550,7 @@ function applyStaticTranslations() {
   el("board-save-btn").textContent = t("saveBtn");
 
   // Empty state & composer & scroll button
-  el("empty-state").innerHTML = `<h3>${escapeHtml(t("emptyTitle"))}</h3><p>${t("emptyP1")}</p><p>${t("emptyP2")}</p>`;
+  renderEmptyState(lastState?.conversations || []);
   el("panel-input").placeholder = t("composerPlaceholder");
   el("send-btn").textContent = t("sendBtn");
   el("scroll-bottom-btn").textContent = t("scrollBottom");
@@ -535,6 +561,78 @@ function applyStaticTranslations() {
     el("conv-select").dataset.sig = "";
     renderTopbar(lastState);
   }
+}
+
+function showRouteToast(agent, isRunning = false, customText = null) {
+  const toast = el("route-toast");
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  const text = customText || (agent === "codex"
+    ? t("toastToCodex")
+    : (isRunning ? t("toastToGeminiBg") : t("toastToGemini")));
+  toast.textContent = text;
+  toast.className = "route-toast show" + (agent === "codex" ? " codex" : agent === "gemini" ? " gemini" : "");
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2800);
+}
+
+function renderRouteButtons(activeAgent, isRunning) {
+  const gemBtn = el("route-gemini");
+  const codBtn = el("route-codex");
+  gemBtn.className = "seg-btn" + (activeAgent === "gemini" ? " active-gemini" : "");
+  codBtn.className = "seg-btn" + (activeAgent === "codex" ? " active-codex" : "");
+  codBtn.innerHTML = isRunning && activeAgent === "gemini" ? `<span class="mini-dot"></span>Codex` : "Codex";
+}
+
+function renderEmptyState(convs = []) {
+  const emptyEl = el("empty-state");
+  let html = `<h3>${escapeHtml(t("emptyTitle"))}</h3><p>${t("emptyP1")}</p><p>${t("emptyP2")}</p>`;
+  if (standbyMode && convs && convs.length > 0) {
+    const top = convs.slice(0, 3);
+    html += `<div class="resume-box"><span class="resume-label">${escapeHtml(t("resumeRecent"))}</span><div class="resume-chips">`;
+    for (const c of top) {
+      const label = `${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
+      html += `<button class="resume-chip" type="button" data-conv-id="${escapeHtml(c.conversation_id)}" title="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
+    }
+    html += `</div></div>`;
+  }
+  emptyEl.innerHTML = html;
+  emptyEl.querySelectorAll(".resume-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cid = btn.dataset.convId;
+      if (!cid) return;
+      standbyMode = false;
+      selectedConvId = cid;
+      clientConvId = null;
+      clientTurnsEpoch = -1;
+      clientTotalTurns = 0;
+      clientTurnsCache = [];
+      clientStreamSeq = -1;
+      lastKnownConvId = null;
+      pollState(true);
+    });
+  });
+}
+
+function enterStandbyMode(hookSeq, silent = false) {
+  standbyMode = true;
+  standbySinceHookSeq = hookSeq ?? (lastState?.hook_seq ?? 0);
+  selectedConvId = null;
+  clientConvId = null;
+  clientTurnsEpoch = -1;
+  clientTotalTurns = 0;
+  clientTurnsCache = [];
+  clientStreamSeq = -1;
+  lastKnownConvId = null;
+  lastKnownAgent = null;
+  lastKnownRouteSeq = -1;
+  el("turns-slot").innerHTML = "";
+  resetLiveCard();
+  renderEmptyState(lastState?.conversations || []);
+  el("empty-state").style.display = "block";
+  if (lastState) renderTopbar(lastState);
+  if (!silent) showRouteToast("", false, t("toastFreshPage"));
 }
 
 function setUiLanguage(lang) {
@@ -596,8 +694,9 @@ function toggleBoardDrawer(forceOpen) {
 }
 
 function renderTopbar(state) {
-  const sess = state?.session;
-  const isRunning = sess?.status === "running";
+  const sess = standbyMode ? null : state?.session;
+  const pending = state?.pending_defaults || {};
+  const isRunning = Boolean(sess && sess.status === "running");
   const dot = el("status-dot");
   dot.className = "dot" + (isRunning ? " running" : sess?.status === "error" ? " error" : "");
 
@@ -612,13 +711,21 @@ function renderTopbar(state) {
     }
   }
 
-  // Segmented Route Control
-  const activeAgent = sess?.active_agent || "gemini";
-  const gemBtn = el("route-gemini");
-  const codBtn = el("route-codex");
-  gemBtn.className = "seg-btn" + (activeAgent === "gemini" ? " active-gemini" : "");
-  codBtn.className = "seg-btn" + (activeAgent === "codex" ? " active-codex" : "");
-  codBtn.innerHTML = isRunning && activeAgent === "gemini" ? `<span class="mini-dot"></span>Codex` : "Codex";
+  // Segmented Route Control + automatic switch toast when main box changes active_agent
+  const activeAgent = standbyMode ? (pending.active_agent || "gemini") : (sess?.active_agent || "gemini");
+  renderRouteButtons(activeAgent, isRunning);
+  if (!standbyMode && sess) {
+    const curSeq = sess.route_change_seq ?? 0;
+    if (
+      lastKnownConvId === sess.conversation_id &&
+      (sess.active_agent !== lastKnownAgent || curSeq > lastKnownRouteSeq)
+    ) {
+      showRouteToast(sess.active_agent, isRunning);
+    }
+    lastKnownConvId = sess.conversation_id;
+    lastKnownAgent = sess.active_agent;
+    lastKnownRouteSeq = curSeq;
+  }
 
   // Cancel button
   el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
@@ -633,12 +740,12 @@ function renderTopbar(state) {
   } else {
     revTag.style.display = "none";
   }
-  if (el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
+  if (!standbyMode && el("board-drawer").classList.contains("open") && !boardEditMode && (rev !== loadedBoardRev || sess?.conversation_id !== loadedBoardConvId)) {
     refreshBoardDrawer();
   }
 
   // Sub-bar: Sandbox chip
-  const sb = sess?.sandbox || "read-only";
+  const sb = standbyMode ? (pending.sandbox || "read-only") : (sess?.sandbox || "read-only");
   const sbChip = el("sandbox-chip");
   if (sb === "workspace-write") {
     sbChip.className = "sub-chip write-mode";
@@ -652,21 +759,22 @@ function renderTopbar(state) {
   el("sandbox-select").value = sb;
 
   // Sub-bar: Model + Effort chip
+  const curModel = standbyMode ? (pending.model || "") : (sess?.model || "");
+  const curEffort = standbyMode ? (pending.reasoning_effort || "") : (sess?.reasoning_effort || "");
   const modelSel = el("model-select");
-  if (sess?.model && modelSel.options.length > 1) {
-    modelSel.value = sess.model;
+  if (curModel && modelSel.options.length > 1) {
+    modelSel.value = curModel;
+  } else if (!curModel) {
+    modelSel.value = "";
   }
-  if (sess?.reasoning_effort !== undefined) {
-    el("effort-select").value = sess.reasoning_effort || "";
-  }
-  const modelLabel = (modelSel.selectedOptions?.[0]?.value ? modelSel.selectedOptions[0].textContent : (sess?.model || t("modelDefault")));
-  const effortLabel = sess?.reasoning_effort || "";
+  el("effort-select").value = curEffort;
+  const modelLabel = (modelSel.selectedOptions?.[0]?.value ? modelSel.selectedOptions[0].textContent : (curModel || t("modelDefault")));
   const modelChip = el("model-chip");
-  modelChip.textContent = effortLabel ? `${modelLabel} · ${effortLabel}` : modelLabel;
+  modelChip.textContent = curEffort ? `${modelLabel} · ${curEffort}` : modelLabel;
   modelChip.title = t("modelChipTip");
 
   // Sub-bar: Sync mode chip
-  const syncMode = sess?.sync_mode || "manual";
+  const syncMode = standbyMode ? (pending.sync_mode || "manual") : (sess?.sync_mode || "manual");
   el("sync-mode-select").value = syncMode;
   const syncChip = el("sync-chip");
   syncChip.textContent = syncMode === "full" ? t("syncFullShort") : syncMode === "recent1" ? t("syncRecent1Short") : t("syncManualShort");
@@ -684,7 +792,7 @@ function renderTopbar(state) {
   }
 
   // Custom CWD chip & hint inside Settings
-  const customCwd = sess?.codex_cwd || "";
+  const customCwd = standbyMode ? (pending.codex_cwd || "") : (sess?.codex_cwd || "");
   const effCwd = sess?.effective_cwd || sess?.cwd || "";
   const cwdChip = el("cwd-chip");
   if (customCwd) {
@@ -700,8 +808,8 @@ function renderTopbar(state) {
   // Conversation dropdown inside Settings (default "" = auto-follow active conversation)
   const convSel = el("conv-select");
   const convs = state?.conversations || [];
-  const activeTitle = sess?.title || (state?.active_conversation_id ? state.active_conversation_id.slice(0, 8) : "");
-  const sig = activeLang + "|" + (selectedConvId || "") + "|" + activeTitle + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
+  const activeTitle = standbyMode ? "" : (sess?.title || (state?.active_conversation_id ? state.active_conversation_id.slice(0, 8) : ""));
+  const sig = activeLang + "|" + (standbyMode ? "standby" : "live") + "|" + (selectedConvId || "") + "|" + activeTitle + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
   if (convSel.dataset.sig !== sig) {
     convSel.dataset.sig = sig;
     convSel.innerHTML = "";
@@ -742,8 +850,14 @@ function buildTurnElement(turn, index) {
 
   if (turn.role === "system_note") {
     const div = document.createElement("div");
-    div.className = "system-note";
-    div.textContent = turn.text || "";
+    if (turn.note_type === "route_switch") {
+      const toCodex = turn.to_agent === "codex";
+      div.className = "system-note " + (toCodex ? "route-codex" : "route-gemini");
+      div.textContent = toCodex ? t("routePillCodex") : t("routePillGemini");
+    } else {
+      div.className = "system-note";
+      div.textContent = turn.text || "";
+    }
     return div;
   }
 
@@ -874,10 +988,18 @@ function buildTurnElement(turn, index) {
         }
         // Automatically switch main-box route back to Gemini (without cancelling Codex)
         // so the user's next message with this quote goes straight to Gemini.
+        renderRouteButtons("gemini", lastState?.session?.status === "running");
+        showRouteToast("gemini", lastState?.session?.status === "running");
         callTool("codex_dialogue_config", {
           ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
           active_agent: "gemini",
-        }).then(() => pollState()).catch(() => {});
+        }).then((res) => {
+          if (lastState?.session && res?.active_agent) {
+            lastState.session.active_agent = res.active_agent;
+            lastKnownAgent = res.active_agent;
+          }
+          pollState(true);
+        }).catch(() => {});
         quoteBtn.textContent = t("quotedBtn");
         setTimeout(() => { quoteBtn.textContent = t("quoteBtn"); }, 1800);
       } catch (_e) {
@@ -987,9 +1109,10 @@ function scrollToBottom(smooth = false) {
 function applyState(state) {
   const turnsEl = el("turns-slot");
   const emptyEl = el("empty-state");
-  const sess = state?.session;
+  const sess = standbyMode ? null : state?.session;
 
   if (!sess) {
+    renderEmptyState(state?.conversations || []);
     emptyEl.style.display = "block";
     turnsEl.innerHTML = "";
     clientTurnsCache = [];
@@ -1062,13 +1185,18 @@ async function callTool(name, args = {}) {
   return sc;
 }
 
-async function pollState() {
-  if (pollInFlight || document.hidden) return;
+async function pollState(immediate = false) {
+  if (document.hidden) return;
+  if (pollInFlight) {
+    if (immediate) pollQueued = true;
+    return;
+  }
   pollInFlight = true;
+  pollQueued = false;
   try {
     const reqArgs = {};
     if (selectedConvId) reqArgs.conversation_id = selectedConvId;
-    if (clientConvId && (!selectedConvId || selectedConvId === clientConvId) && clientTurnsEpoch >= 0) {
+    if (!standbyMode && clientConvId && (!selectedConvId || selectedConvId === clientConvId) && clientTurnsEpoch >= 0) {
       reqArgs.since_turn_idx = clientTotalTurns;
       reqArgs.turns_epoch = clientTurnsEpoch;
       if (clientStreamSeq >= 0) {
@@ -1079,6 +1207,27 @@ async function pollState() {
     }
     const state = await callTool("codex_dialogue_state", reqArgs);
     if (state) {
+      // On first load without explicit conversation binding, open on a fresh blank page
+      // if the latest session already has old history (unless SessionStart created a blank one)
+      if (!initialOpenHandled) {
+        initialOpenHandled = true;
+        if (!selectedConvId && state.session && (state.session.total_turns || 0) > 0) {
+          lastState = state;
+          enterStandbyMode(state.hook_seq ?? 0, true);
+          return;
+        }
+      }
+      // Auto-exit Standby the moment a new message or SessionStart arrives from Antigravity
+      if (standbyMode && (state.hook_seq ?? 0) > standbySinceHookSeq) {
+        standbyMode = false;
+        selectedConvId = null;
+        clientConvId = null;
+        clientTurnsEpoch = -1;
+        clientTotalTurns = 0;
+        clientTurnsCache = [];
+        clientStreamSeq = -1;
+        lastKnownConvId = null;
+      }
       lastState = state;
       renderTopbar(state);
       applyState(state);
@@ -1087,9 +1236,14 @@ async function pollState() {
     // Retry on next tick
   } finally {
     pollInFlight = false;
-    const interval = lastState?.session?.status === "running" ? 120 : 1000;
     clearTimeout(pollTimer);
-    pollTimer = setTimeout(pollState, interval);
+    if (pollQueued) {
+      pollQueued = false;
+      pollTimer = setTimeout(() => pollState(false), 10);
+    } else {
+      const interval = (!standbyMode && lastState?.session?.status === "running") ? 120 : 1000;
+      pollTimer = setTimeout(() => pollState(false), interval);
+    }
   }
 }
 
@@ -1142,16 +1296,35 @@ function wireEvents() {
   });
   scrollBtn.addEventListener("click", () => scrollToBottom(true));
 
-  // Route segmented switcher
+  const configScopeArgs = () => (standbyMode ? { standby: true } : (selectedConvId ? { conversation_id: selectedConvId } : {}));
+
+  // Route segmented switcher (instant optimistic update + toast + guaranteed poll)
   const switchAgent = async (target) => {
-    if (lastState?.session?.active_agent === target) return;
+    const curAgent = standbyMode
+      ? (lastState?.pending_defaults?.active_agent || "gemini")
+      : (lastState?.session?.active_agent || "gemini");
+    const isRunning = !standbyMode && lastState?.session?.status === "running";
+    if (curAgent === target) {
+      showRouteToast(target, isRunning);
+      return;
+    }
+    renderRouteButtons(target, isRunning);
+    showRouteToast(target, isRunning);
     try {
-      await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      const res = await callTool("codex_dialogue_config", {
+        ...configScopeArgs(),
         active_agent: target,
       });
-      pollState();
+      if (standbyMode) {
+        if (!lastState) lastState = {};
+        lastState.pending_defaults = { ...(lastState.pending_defaults || {}), active_agent: res?.active_agent || target };
+      } else if (lastState?.session) {
+        lastState.session.active_agent = res?.active_agent || target;
+        lastKnownAgent = lastState.session.active_agent;
+      }
+      pollState(true);
     } catch (err) {
+      renderRouteButtons(curAgent, isRunning);
       flashStatus(err.message || "Error");
     }
   };
@@ -1161,12 +1334,13 @@ function wireEvents() {
   // Quick sandbox chip toggle
   el("sandbox-chip").addEventListener("click", async () => {
     try {
-      const next = lastState?.session?.sandbox === "workspace-write" ? "read-only" : "workspace-write";
+      const cur = standbyMode ? (lastState?.pending_defaults?.sandbox || "read-only") : (lastState?.session?.sandbox || "read-only");
+      const next = cur === "workspace-write" ? "read-only" : "workspace-write";
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         sandbox: next,
       });
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
@@ -1187,23 +1361,26 @@ function wireEvents() {
 
   // Session switcher
   el("conv-select").addEventListener("change", (e) => {
-    selectedConvId = e.target.value || null;
+    const val = e.target.value || null;
+    standbyMode = false;
+    selectedConvId = val;
     clientConvId = null;
     clientTurnsEpoch = -1;
     clientTotalTurns = 0;
     clientTurnsCache = [];
     clientStreamSeq = -1;
-    pollState();
+    lastKnownConvId = null;
+    pollState(true);
   });
 
   // Sandbox select in settings
   el("sandbox-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         sandbox: e.target.value,
       });
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
@@ -1213,10 +1390,10 @@ function wireEvents() {
   el("sync-mode-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         sync_mode: e.target.value,
       });
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
@@ -1226,20 +1403,20 @@ function wireEvents() {
   el("model-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         model: e.target.value,
       });
-      pollState();
+      pollState(true);
     } catch (_e) {}
   });
 
   el("effort-select").addEventListener("change", async (e) => {
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         reasoning_effort: e.target.value,
       });
-      pollState();
+      pollState(true);
     } catch (_e) {}
   });
 
@@ -1248,10 +1425,10 @@ function wireEvents() {
     const val = el("cwd-input").value.trim();
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         codex_cwd: val,
       });
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
@@ -1260,30 +1437,35 @@ function wireEvents() {
   el("cwd-reset-btn").addEventListener("click", async () => {
     try {
       await callTool("codex_dialogue_config", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        ...configScopeArgs(),
         codex_cwd: "",
       });
       el("cwd-input").value = lastState?.session?.cwd || "";
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
   });
 
-  // New Codex thread (both quick "+" and settings button)
-  const resetThread = async () => {
+  // Settings "New Thread" resets backend Codex thread; quick "+" opens a fresh blank page
+  el("reset-thread-btn").addEventListener("click", async () => {
+    if (standbyMode) {
+      showRouteToast("", false, t("toastFreshPage"));
+      return;
+    }
     try {
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
         reset_thread: true,
       });
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
-  };
-  el("reset-thread-btn").addEventListener("click", resetThread);
-  el("new-thread-quick").addEventListener("click", resetThread);
+  });
+  el("new-thread-quick").addEventListener("click", () => {
+    enterStandbyMode(lastState?.hook_seq ?? 0, false);
+  });
 
   // Cancel button
   el("cancel-btn").addEventListener("click", async () => {
@@ -1329,23 +1511,32 @@ function wireEvents() {
 
   const sendNow = async () => {
     const text = inputEl.value.trim();
-    if (!text || sendInFlight || lastState?.session?.status === "running") return;
+    if (!text || sendInFlight || (!standbyMode && lastState?.session?.status === "running")) return;
     sendInFlight = true;
     el("send-btn").disabled = true;
     isPinnedToBottom = true;
     try {
-      await callTool("codex_dialogue_send", {
-        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      const res = await callTool("codex_dialogue_send", {
+        ...(standbyMode ? { new_session: true } : (selectedConvId ? { conversation_id: selectedConvId } : {})),
         text,
       });
+      if (standbyMode && res?.conversation_id) {
+        standbyMode = false;
+        selectedConvId = res.conversation_id;
+        clientConvId = null;
+        clientTurnsEpoch = -1;
+        clientTotalTurns = 0;
+        clientTurnsCache = [];
+        clientStreamSeq = -1;
+      }
       inputEl.value = "";
       autoResizeInput();
-      pollState();
+      pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     } finally {
       sendInFlight = false;
-      el("send-btn").disabled = lastState?.session?.status === "running";
+      el("send-btn").disabled = !standbyMode && lastState?.session?.status === "running";
     }
   };
 
@@ -1368,6 +1559,13 @@ app.ontoolresult = (result) => {
   const sc = result?.structuredContent;
   if (sc && sc.conversations) {
     lastState = sc;
+    if (!initialOpenHandled) {
+      initialOpenHandled = true;
+      if (sc.open_in_standby) {
+        enterStandbyMode(sc.hook_seq ?? 0, true);
+        return;
+      }
+    }
     renderTopbar(sc);
     applyState(sc);
   }

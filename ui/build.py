@@ -184,6 +184,7 @@ def main() -> None:
     </header>
 
     <div class="stream-wrap">
+      <div id="route-toast" class="route-toast" role="status" aria-live="polite"></div>
       <main id="stream" class="stream">
         <div id="empty-state" class="empty-state"></div>
         <div id="turns-slot"></div>

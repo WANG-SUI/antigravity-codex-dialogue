@@ -67,6 +67,8 @@ class DialogueManager:
         self._conv_locks: dict[str, threading.Lock] = {}
         self._sessions: dict[str, dict[str, Any]] = {}
         self._active_conv_id: Optional[str] = None
+        self._hook_seq: int = 0
+        self._pending_defaults: dict[str, Any] = {}
         self._ui_prefs: dict[str, Any] = self._load_ui_prefs()
         self._load_existing_sessions()
 
@@ -133,6 +135,7 @@ class DialogueManager:
         sess.setdefault("streaming_step", "")
         sess.setdefault("active_turn_id", None)
         sess.setdefault("cancel_requested", False)
+        sess.setdefault("route_change_seq", 0)
         sess.setdefault("last_error", "")
         sess.setdefault("updated_at", time.time())
 
@@ -190,6 +193,11 @@ class DialogueManager:
             if sess is None:
                 sess = {"conversation_id": cid, "title": cid[:8], "cwd": cwd or ""}
                 self._ensure_session_defaults(sess)
+                if self._pending_defaults:
+                    for k in ("active_agent", "sandbox", "sync_mode", "model", "reasoning_effort", "codex_cwd"):
+                        if k in self._pending_defaults and self._pending_defaults[k] is not None:
+                            sess[k] = self._pending_defaults[k]
+                    self._pending_defaults.clear()
                 board_text = ensure_board_file(self._board_path(cid))
                 sess["board_hash"] = text_hash(board_text)
                 sess["board_mtime"] = self._board_path(cid).stat().st_mtime
@@ -714,6 +722,23 @@ class DialogueManager:
 
         return out
 
+    def handle_session_start(self, payload: dict[str, Any]) -> dict[str, Any]:
+        conv_id = (payload.get("conversation_id") or "").strip()
+        cwd = payload.get("cwd") or ""
+        transcript_path = payload.get("transcript_path") or ""
+        if not conv_id:
+            return {"ok": False}
+        with self._lock:
+            sess = self.get_or_create_session(conv_id, cwd)
+            if transcript_path:
+                sess["transcript_path"] = transcript_path
+            if cwd and os.path.isdir(cwd) and not sess.get("cwd"):
+                sess["cwd"] = cwd
+            self._hook_seq += 1
+            sess["updated_at"] = time.time()
+            self._save_session_locked(sess)
+        return {"ok": True, "conversation_id": conv_id, "hook_seq": self._hook_seq}
+
     def handle_hook_route(self, payload: dict[str, Any]) -> dict[str, Any]:
         conv_id = payload.get("conversation_id") or "default"
         user_input = payload.get("user_input") or ""
@@ -740,6 +765,16 @@ class DialogueManager:
                     sess["sandbox"] = sandbox_override
 
             active_agent = sess["active_agent"]
+            if prev_agent != active_agent:
+                sess["route_change_seq"] = int(sess.get("route_change_seq", 0)) + 1
+                sess["turns"].append({
+                    "role": "system_note",
+                    "note_type": "route_switch",
+                    "from_agent": prev_agent,
+                    "to_agent": active_agent,
+                    "timestamp": time.time(),
+                })
+            self._hook_seq += 1
             pending_sync: list[str] = []
             if active_agent == "gemini" and special_cmd not in {"cancel", "cwd"}:
                 pending_sync = self._build_gemini_sync_messages_locked(
@@ -787,11 +822,17 @@ class DialogueManager:
 
         # active_agent == "codex"
         if not body:
-            note = f"已切换到 Codex 模式（权限：{sess['sandbox']}，同步：{sess['sync_mode']}，目录：{self._resolve_codex_cwd(sess)}）。"
-            with self._lock:
-                sess["turns"].append({"role": "system_note", "text": note, "timestamp": time.time()})
-                sess["updated_at"] = time.time()
-                self._save_session_locked(sess)
+            if prev_agent == active_agent:
+                with self._lock:
+                    sess["turns"].append({
+                        "role": "system_note",
+                        "note_type": "route_switch",
+                        "from_agent": prev_agent,
+                        "to_agent": "codex",
+                        "timestamp": time.time(),
+                    })
+                    sess["updated_at"] = time.time()
+                    self._save_session_locked(sess)
             return {"action": "terminate_only"}
 
         started, reason = self._start_codex_turn_async(
@@ -816,8 +857,12 @@ class DialogueManager:
         text: str,
         sandbox: Optional[str] = None,
         force_sync: bool = False,
+        new_session: bool = False,
     ) -> dict[str, Any]:
-        cid = conv_id or self._active_conv_id or "default"
+        if new_session and not conv_id:
+            cid = f"panel-{int(time.time())}-{secrets.token_hex(3)}"
+        else:
+            cid = conv_id or self._active_conv_id or "default"
         raw = (text or "").strip()
         if not raw:
             raise ValueError("消息不能为空")
@@ -922,6 +967,7 @@ class DialogueManager:
         codex_cwd: Optional[str] = None,
         sync_mode: Optional[str] = None,
         ui_lang: Optional[str] = None,
+        standby: bool = False,
         reset_thread: bool = False,
         clear_turns: bool = False,
     ) -> dict[str, Any]:
@@ -930,6 +976,36 @@ class DialogueManager:
             if ui_lang in {"auto", "en", "zh"}:
                 self._ui_prefs["ui_lang"] = ui_lang
                 self._save_ui_prefs_locked()
+            if standby:
+                if sandbox in {"read-only", "workspace-write"}:
+                    self._pending_defaults["sandbox"] = sandbox
+                if model is not None:
+                    self._pending_defaults["model"] = model.strip() or None
+                if reasoning_effort is not None:
+                    self._pending_defaults["reasoning_effort"] = reasoning_effort.strip() or None
+                if active_agent in {"codex", "gemini"}:
+                    self._pending_defaults["active_agent"] = active_agent
+                if sync_mode in {"manual", "recent1", "full"}:
+                    self._pending_defaults["sync_mode"] = sync_mode
+                if codex_cwd is not None:
+                    cleaned_cwd = codex_cwd.strip()
+                    if not cleaned_cwd:
+                        self._pending_defaults["codex_cwd"] = ""
+                    else:
+                        expanded = os.path.normpath(os.path.expanduser(cleaned_cwd))
+                        if not os.path.isdir(expanded):
+                            raise ValueError(f"Directory does not exist: {expanded}")
+                        self._pending_defaults["codex_cwd"] = expanded
+                return {
+                    "standby": True,
+                    "active_agent": self._pending_defaults.get("active_agent", "gemini"),
+                    "sandbox": self._pending_defaults.get("sandbox", "read-only"),
+                    "sync_mode": self._pending_defaults.get("sync_mode", "manual"),
+                    "model": self._pending_defaults.get("model"),
+                    "reasoning_effort": self._pending_defaults.get("reasoning_effort"),
+                    "codex_cwd": self._pending_defaults.get("codex_cwd", ""),
+                    "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+                }
             # Allow updating global UI language even before any session exists
             if (
                 ui_lang is not None
@@ -952,7 +1028,10 @@ class DialogueManager:
             if reasoning_effort is not None:
                 sess["reasoning_effort"] = reasoning_effort.strip() or None
             if active_agent in {"codex", "gemini"}:
+                prev_agent = sess.get("active_agent", "gemini")
                 sess["active_agent"] = active_agent
+                if prev_agent != active_agent:
+                    sess["route_change_seq"] = int(sess.get("route_change_seq", 0)) + 1
             if sync_mode in {"manual", "recent1", "full"}:
                 sess["sync_mode"] = sync_mode
             if codex_cwd is not None:
@@ -1058,6 +1137,7 @@ class DialogueManager:
                     "conversation_id": sess["conversation_id"],
                     "title": sess.get("title"),
                     "active_agent": sess.get("active_agent", "gemini"),
+                    "route_change_seq": int(sess.get("route_change_seq", 0)),
                     "thread_id": sess.get("thread_id"),
                     "cwd": sess.get("cwd") or "",
                     "codex_cwd": sess.get("codex_cwd") or "",
@@ -1088,6 +1168,8 @@ class DialogueManager:
             "conversations": conv_list,
             "session": session_view,
             "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+            "hook_seq": self._hook_seq,
+            "pending_defaults": dict(self._pending_defaults),
         }
 
     def get_models_and_quota(self) -> dict[str, Any]:
@@ -1142,6 +1224,10 @@ def start_local_http_bridge(manager: DialogueManager, data_dir: Path) -> tuple[T
                 body = json.loads(raw.decode("utf-8"))
             except ValueError:
                 self._send_json(400, {"error": "invalid json"})
+                return
+            if self.path == "/session_start":
+                res = manager.handle_session_start(body)
+                self._send_json(200, res)
                 return
             if self.path == "/route":
                 res = manager.handle_hook_route(body)
@@ -1247,6 +1333,7 @@ TOOLS = [
                 "text": {"type": "string", "minLength": 1},
                 "sandbox": {"type": "string", "enum": ["read-only", "workspace-write"]},
                 "force_sync": {"type": "boolean"},
+                "new_session": {"type": "boolean"},
             },
             "required": ["text"],
             "additionalProperties": False,
@@ -1279,6 +1366,7 @@ TOOLS = [
                 "active_agent": {"type": "string", "enum": ["codex", "gemini"]},
                 "codex_cwd": {"type": "string"},
                 "ui_lang": {"type": "string", "enum": ["auto", "en", "zh"]},
+                "standby": {"type": "boolean"},
                 "reset_thread": {"type": "boolean"},
                 "clear_turns": {"type": "boolean"},
             },
@@ -1409,12 +1497,16 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                 args = params.get("arguments") or {}
 
                 if name == "open_codex_dialogue":
-                    state = manager.get_ui_state(args.get("conversation_id"))
+                    req_meta = params.get("_meta") or {}
+                    explicit_cid = args.get("conversation_id") or req_meta.get("conversationId") or req_meta.get("conversation_id")
+                    state = manager.get_ui_state(explicit_cid)
                     sess = state.get("session")
+                    if not explicit_cid and sess and int(sess.get("total_turns") or 0) > 0:
+                        state["open_in_standby"] = True
                     summary = (
-                        f"已打开右侧「Codex 对话」面板（路由：{sess['active_agent']}，同步：{sess['sync_mode']}，权限：{sess['sandbox']}）。"
+                        f"Opened Codex Dialogue panel (route: {sess['active_agent']}, sync: {sess['sync_mode']}, sandbox: {sess['sandbox']})."
                         if sess
-                        else "已打开右侧「Codex 对话」面板。在主聊天框输入 `@codex` 或 `>codex` 即可开始与 Codex 直接对话。"
+                        else "Opened Codex Dialogue panel. Type `@codex` or `>codex` in the main chat box to start."
                     )
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(state, summary)})
                     return
@@ -1437,6 +1529,7 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         args.get("text") or "",
                         args.get("sandbox"),
                         bool(args.get("force_sync")),
+                        bool(args.get("new_session")),
                     )
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
                     return
@@ -1456,6 +1549,7 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         active_agent=args.get("active_agent"),
                         codex_cwd=args.get("codex_cwd"),
                         ui_lang=args.get("ui_lang"),
+                        standby=bool(args.get("standby")),
                         reset_thread=bool(args.get("reset_thread")),
                         clear_turns=bool(args.get("clear_turns")),
                     )

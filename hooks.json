@@ -1,9 +1,16 @@
 {
   "codex-dialogue-router": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "/usr/bin/python3 ./hook_router.py",
+        "timeout": 10
+      }
+    ],
     "PreInvocation": [
       {
         "type": "command",
-        "command": "python3 ./hook_router.py",
+        "command": "/usr/bin/python3 ./hook_router.py",
         "timeout": 600
       }
     ]
