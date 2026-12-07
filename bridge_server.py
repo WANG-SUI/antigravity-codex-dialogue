@@ -732,7 +732,7 @@ class DialogueManager:
             sess = self.get_or_create_session(conv_id, cwd)
             if transcript_path:
                 sess["transcript_path"] = transcript_path
-            if cwd and os.path.isdir(cwd) and not sess.get("cwd"):
+            if cwd and os.path.isdir(cwd):
                 sess["cwd"] = cwd
             self._hook_seq += 1
             sess["updated_at"] = time.time()
@@ -754,7 +754,7 @@ class DialogueManager:
             sess = self.get_or_create_session(conv_id, cwd)
             if transcript_path:
                 sess["transcript_path"] = transcript_path
-            if cwd and os.path.isdir(cwd) and not sess.get("cwd"):
+            if cwd and os.path.isdir(cwd):
                 sess["cwd"] = cwd
             prev_agent = sess["active_agent"]
 

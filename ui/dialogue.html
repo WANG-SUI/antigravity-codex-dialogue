@@ -1130,7 +1130,7 @@ const I18N = {
     cwdChipPrefix: "Dir",
     cwdFollowLabel: (name) => (name ? `Following ${name}` : "Following project"),
     cwdCustomLabel: (name) => `Custom: ${name}`,
-    cwdPlaceholder: "Absolute path, e.g. ~/Desktop/other-repo",
+    cwdPlaceholder: "Auto-follows workspace (or enter custom path)",
     newThreadTip: "Start a fresh Codex thread (normal compaction is handled natively by Codex)",
     newPageTip: "Open a fresh blank Codex page",
     newThreadBtn: "New Thread",
@@ -1229,7 +1229,7 @@ const I18N = {
     cwdChipPrefix: "目录",
     cwdFollowLabel: (name) => (name ? `跟随 ${name}` : "跟随当前项目"),
     cwdCustomLabel: (name) => `独立: ${name}`,
-    cwdPlaceholder: "输入绝对路径，例如 ~/Desktop/other-repo",
+    cwdPlaceholder: "发首条消息自动跟随项目（或手动输入目录）",
     newThreadTip: "开启全新 Codex 线程（日常压缩由 Codex 原生自动决定）",
     newPageTip: "切换到全新空白 Codex 页面",
     newThreadBtn: "新线程",
@@ -1719,6 +1719,7 @@ function enterStandbyMode(hookSeq, silent = false) {
   lastKnownAgent = null;
   lastKnownRouteSeq = -1;
   el("turns-slot").innerHTML = "";
+  el("cwd-input").value = lastState?.pending_defaults?.codex_cwd || "";
   resetLiveCard();
   renderEmptyState(lastState?.conversations || []);
   el("empty-state").style.display = "block";
@@ -1763,8 +1764,14 @@ function toggleSettingsDrawer(forceOpen) {
   closeDrawers(open ? "settings" : null);
   drawer.classList.toggle("open", open);
   el("settings-toggle").classList.toggle("active", open);
-  if (open && lastState?.session) {
-    el("cwd-input").value = lastState.session.codex_cwd || lastState.session.effective_cwd || "";
+  if (open) {
+    if (standbyMode) {
+      el("cwd-input").value = lastState?.pending_defaults?.codex_cwd || "";
+    } else if (lastState?.session) {
+      el("cwd-input").value = lastState.session.codex_cwd || lastState.session.effective_cwd || "";
+    } else {
+      el("cwd-input").value = "";
+    }
   }
 }
 
