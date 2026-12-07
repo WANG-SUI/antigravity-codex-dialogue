@@ -87,15 +87,20 @@ Antigravity Desktop automatically discovers the plugin under `~/.gemini/config/p
 
 | Action | Main Chat Box Command | Side Panel Control |
 | :--- | :--- | :--- |
-| **Switch to Codex & ask** | `@codex ...` / `>codex ...` / `switch to codex, ...` | Or type directly in the side-panel composer |
+| **Switch to Codex & ask** | `>codex ...` / `@codex ...` / `switch to codex, ...` | Or type directly in the fixed bottom composer |
+| **Zero-token route switch / sync** | Bare `>codex` or `>gemini` (40 ms, 0 LLM calls) | Click top `Gemini / Codex` segmented toggle |
 | **Continue talking to Codex** | Send normal messages (sticky routing, 0 Gemini calls) | Live streaming KaTeX + reasoning trace |
-| **Switch back to Gemini (non-disruptive)** | `@gemini ...` / `>gemini ...` / `switch to gemini, ...` | Click top `Gemini / Codex` segmented toggle (never cancels Codex) |
-| **Sync latest turn on demand** | `@codex +sync ...` / `@gemini +sync ...` | Click `Quote to Gemini` (deduplicated) or `Queue for Gemini` |
-| **Cancel running Codex turn** | `@codex:cancel` / `>codex:cancel` | Click red `■ Stop` button |
-| **Toggle code write / read-only** | `@codex:code ...` / `@codex:read ...` | Click `Read-only / Write` status chip or open `⚙` Settings |
-| **Set independent Codex workspace** | `@codex:cwd /path` (`@codex:cwd default` to follow Gemini) | Open `⚙` Settings → `Codex Working Directory` |
+| **Switch back to Gemini (non-disruptive)** | `>gemini ...` / `@gemini ...` / `switch to gemini, ...` | Click `Gemini` toggle (never cancels Codex) |
+| **Sync latest turn on demand** | `>codex +sync ...` / `>gemini +sync ...` | Click `Quote to Gemini` (auto-routes to Gemini) or `Queue for Gemini` |
+| **Cancel running Codex turn** | `>codex:cancel` / `@codex:cancel` | Click red `■ Stop` button |
+| **Toggle code write / read-only** | `>codex:code ...` / `>codex:read ...` | Click `Read-only / Write` chip or open `⚙` Settings |
+| **Set independent Codex workspace** | `>codex:cwd /path` (`>codex:cwd default` to follow) | Open `⚙` Settings → `Codex Working Directory` |
+| **Bi-directional handoff & cleanup** | — | Open `⚙` Settings → `Handoff New Codex` / `Attach Thread` / `Clear View` / `Delete` |
+| **Hide new threads from Codex Desktop** | — | Open `⚙` Settings → `Ephemeral threads` toggle (`ephemeral=true`) |
 | **View / edit shared consensus board** | Ask either model to update the consensus board | Click `Board` drawer to preview or edit |
 | **Switch panel language (EN / 简体中文)** | — | Click `EN / 中` button in the top-right bar (persisted) |
+
+> **Tip:** Prefer `>codex` / `>gemini` over `@codex` / `@gemini` so Antigravity's `@` autocomplete menu does not pop up.
 
 ---
 

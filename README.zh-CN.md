@@ -86,15 +86,20 @@ chmod +x install.sh
 
 | 场景 | 主聊天框指令 | 右侧面板操作 |
 | :--- | :--- | :--- |
-| **切换到 Codex 并提问** | `@codex 你的问题` / `>codex 你的问题` / `切回Codex，你的问题` | 也可直接在侧栏底部输入框追问 |
+| **切换到 Codex 并提问** | `>codex 你的问题` / `@codex 你的问题` / `切换Codex，...` | 也可直接在侧栏固定底栏输入框追问 |
+| **零 Token 秒切路由 / 秒同步面板** | 直接发送 `>codex` 或 `>gemini`（40ms，不唤醒模型） | 点击顶部 `Gemini / Codex` 分段开关 |
 | **连续追问 Codex** | 直接发送普通消息（粘性保持 Codex，零 Gemini 调用） | 右侧实时流式渲染公式与思考过程 |
-| **随时切回 Gemini（不中断 Codex）** | `@gemini 你的问题` / `>gemini 你的问题` / `切回Gemini，你的问题` | 点击顶部 `Gemini / Codex` 分段开关 |
-| **单轮精准同步对方最近 1 轮** | `@codex +sync 请审查证明` / `切回Gemini，+sync 请核对公式` | 点卡片底部 `引用给 Gemini`（自动去重）或 `同步给 Gemini` |
-| **中断运行中的 Codex** | `@codex:cancel` / `>codex:cancel` | 点击顶部红色 `■ 中断` 按钮 |
-| **切换代码读写 / 只读模式** | `@codex:code 你的任务` / `@codex:read 你的问题` | 点击第二行 `只读 / 读写` 标签或展开 `⚙` 设置抽屉 |
-| **为 Codex 指定独立工作目录** | `@codex:cwd /目标路径`（`@codex:cwd default` 恢复跟随） | 点 `⚙` 设置抽屉中的 `Codex 工作目录` 编辑 |
+| **随时切回 Gemini（不中断 Codex）** | `>gemini 你的问题` / `@gemini 你的问题` / `切回Gemini，...` | 点击顶部 `Gemini` 开关（不中断后台 Codex） |
+| **单轮精准同步对方最近 1 轮** | `>codex +sync 请审查证明` / `>gemini +sync 请核对` | 点 `引用给 Gemini`（自动去重并切回 Gemini）或 `同步给 Gemini` |
+| **中断运行中的 Codex** | `>codex:cancel` / `@codex:cancel` | 点击顶部红色 `■ 中断` 按钮 |
+| **切换代码读写 / 只读模式** | `>codex:code 你的任务` / `>codex:read 你的问题` | 点击第二行 `只读 / 读写` 标签或展开 `⚙` 设置抽屉 |
+| **为 Codex 指定独立工作目录** | `>codex:cwd /目标路径`（`>codex:cwd default` 恢复跟随） | 点 `⚙` 设置抽屉中的 `Codex 工作目录` 编辑 |
+| **双向交接换代与清理删除** | — | 点 `⚙` 设置 → `交接新 Codex` / `接续旧 Codex` / `清屏` / `删除会话` |
+| **不写入 Codex 桌面版侧栏（无痕）** | — | 点 `⚙` 设置底部勾选 `无痕线程`（官方 `ephemeral=true`） |
 | **查看或编辑共享共识白板** | 直接对任一模型说“将已验证结论更新到共识白板” | 点击顶部 `白板` 展开预览或编辑 |
 | **切换面板中英文界面** | — | 点击右上角 `EN / 中` 按钮一键切换并自动记住 |
+
+> **小技巧**：日常推荐优先用 `>codex` / `>gemini`，完全不会触发 Antigravity 的 `@` 自动补全弹窗。
 
 ---
 
