@@ -17,7 +17,7 @@ _USER_REQ_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.DOTALL
 _ATTACHED_CTX_LINE_RE = re.compile(r"^\s*Attached context:[^\n]*(?:\n+|$)", re.IGNORECASE)
 _SELF_APP_CTX_RE = re.compile(r"open_codex_dialogue|codex-dialogue", re.IGNORECASE)
 _PREFIX_RE = re.compile(
-    r"^\s*(?:@|>)(codex(?::(?:code|read|cancel|cwd))?|gemini)(?=$|[\s:：,，;；!！?？])[\s:：,，]*",
+    r"^\s*(?:@|>)(codex(?:-dialogue|:(?:code|read|cancel|cwd))?|gemini)(?=$|[\s:：,，;；!！?？])[\s:：,，]*",
     re.IGNORECASE,
 )
 _NATURAL_SWITCH_RE = re.compile(
