@@ -12,7 +12,7 @@
 > **Use Gemini and OpenAI Codex natively side-by-side inside a single Google Antigravity page — clear research dialogue with Gemini paired with Codex's rigorous mathematical derivations, zero paraphrasing, zero API keys.**
 
 <p align="center">
-  <img src="./docs/demo-en.png" alt="Antigravity Codex Dialogue side-by-side demo (English UI)" width="100%" />
+  <img src="./docs/demo.png" alt="Antigravity Codex Dialogue side-by-side demo" width="100%" />
   <br />
   <sub><em>Left: Antigravity main chat with Gemini &amp; zero-paraphrase <code>@codex</code> routing · Right: Native streaming KaTeX Codex side panel (EN / 中 bilingual UI)</em></sub>
 </p>

@@ -12,9 +12,9 @@
 > **在 Google Antigravity 单一页面内原生并排使用 Gemini 与 OpenAI Codex——用 Gemini 清晰对话，配合 Codex 严谨数学推导，零转述、无需 API。**
 
 <p align="center">
-  <img src="./docs/demo-zh.png" alt="Antigravity Codex Dialogue 同屏双模型科研演示（中文界面）" width="100%" />
+  <img src="./docs/demo.png" alt="Antigravity Codex Dialogue 同屏双模型科研演示" width="100%" />
   <br />
-  <sub><em>左侧：Antigravity 原生 Gemini 科研对话 · 右侧：原生流式 KaTeX Codex 侧栏（支持 EN / 中 一键切换）</em></sub>
+  <sub><em>左侧：Antigravity 原生 Gemini 对话与 <code>@codex</code> 零转述路由 · 右侧：原生流式 KaTeX Codex 侧栏（支持 EN / 中 一键切换）</em></sub>
 </p>
 
 ## 为什么做这个插件
