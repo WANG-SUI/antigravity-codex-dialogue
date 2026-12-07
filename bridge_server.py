@@ -765,6 +765,13 @@ class DialogueManager:
                     sess["sandbox"] = sandbox_override
 
             active_agent = sess["active_agent"]
+            is_bare_gemini_switch = (
+                active_agent == "gemini"
+                and target == "gemini"
+                and not body
+                and not force_sync
+                and special_cmd not in {"cancel", "cwd"}
+            )
             if prev_agent != active_agent:
                 sess["route_change_seq"] = int(sess.get("route_change_seq", 0)) + 1
                 sess["turns"].append({
@@ -774,9 +781,11 @@ class DialogueManager:
                     "to_agent": active_agent,
                     "timestamp": time.time(),
                 })
+            elif is_bare_gemini_switch:
+                sess["route_change_seq"] = int(sess.get("route_change_seq", 0)) + 1
             self._hook_seq += 1
             pending_sync: list[str] = []
-            if active_agent == "gemini" and special_cmd not in {"cancel", "cwd"}:
+            if active_agent == "gemini" and not is_bare_gemini_switch and special_cmd not in {"cancel", "cwd"}:
                 pending_sync = self._build_gemini_sync_messages_locked(
                     sess,
                     force_sync=force_sync,
@@ -814,6 +823,8 @@ class DialogueManager:
             return {"action": "terminate_only"}
 
         if active_agent == "gemini":
+            if is_bare_gemini_switch:
+                return {"action": "terminate_only"}
             return {
                 "action": "pass_to_gemini",
                 "switched": prev_agent != "gemini",
