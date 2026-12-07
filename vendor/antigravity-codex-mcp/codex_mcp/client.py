@@ -575,6 +575,7 @@ class CodexAppServerClient:
         thread_id: str | None,
         session_key: str | None = None,
         developer_instructions: str | None = None,
+        ephemeral_override: bool | None = None,
     ) -> tuple[str, dict[str, Any]]:
         project = _extract_project_name(cwd)
         if thread_id:
@@ -609,7 +610,7 @@ class CodexAppServerClient:
                     f"Thread '{thread_id}' is not active or could not be resumed: {exc}"
                 ) from exc
 
-        ephemeral = not self._persist_threads()
+        ephemeral = (not self._persist_threads()) if ephemeral_override is None else bool(ephemeral_override)
         params: dict[str, Any] = {
             "cwd": cwd,
             "sandbox": sandbox,
@@ -663,6 +664,7 @@ class CodexAppServerClient:
         delta_cb: Callable[[str, str, dict[str, Any]], None] | None = None,
         compacted_cb: Callable[[dict[str, Any]], None] | None = None,
         developer_instructions: str | None = None,
+        ephemeral_override: bool | None = None,
         cancel_check: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         if not os.path.isdir(cwd):
@@ -682,6 +684,7 @@ class CodexAppServerClient:
             thread_id=thread_id,
             session_key=session_key,
             developer_instructions=developer_instructions,
+            ephemeral_override=ephemeral_override,
         )
 
         with self._thread_turn_lock(tid if not thread_id else None):

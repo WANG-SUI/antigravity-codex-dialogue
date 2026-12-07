@@ -40,9 +40,29 @@ const I18N = {
     cwdFollowLabel: (name) => (name ? `Following ${name}` : "Following project"),
     cwdCustomLabel: (name) => `Custom: ${name}`,
     cwdPlaceholder: "Auto-follows workspace (or enter custom path)",
-    newThreadTip: "Start a fresh Codex thread (normal compaction is handled natively by Codex)",
+    newThreadTip: "Start a fresh Codex thread while preserving Gemini and the Shared Consensus Board",
     newPageTip: "Open a fresh blank Codex page",
-    newThreadBtn: "New Thread",
+    handoffBtn: "Handoff New Codex",
+    handoffTip: "Start a fresh Codex thread & clear old cards (keeps Gemini & Consensus Board intact)",
+    attachToggleBtn: "Attach Thread",
+    attachToggleTip: "Carry over an existing Codex thread & Consensus Board into this new Gemini conversation",
+    attachApplyBtn: "Attach",
+    attachNoneOpt: "No other active Codex threads",
+    clearViewBtn: "Clear View",
+    clearViewTip: "Clear displayed cards only (keeps Codex memory, Consensus Board & archive)",
+    deleteBtn: "Delete",
+    deleteConfirmBtn: "Confirm?",
+    deleteTip: "Delete this plugin session record (.json / board / archive); does not affect Antigravity or Codex Desktop",
+    ephemeralLabel: "Ephemeral threads (hide from Codex Desktop)",
+    ephemeralTip: "Pass official ephemeral=true to new Codex threads so they stay in memory and do not appear in Codex Desktop",
+    toastHandoff: "✓ Handed off to a fresh Codex thread (board preserved)",
+    toastAttached: "✓ Attached existing Codex thread & board to this conversation",
+    toastCleared: "✓ Cleared panel display (memory preserved)",
+    toastDeleted: "✓ Deleted plugin session record",
+    toastEphemeralOn: "✓ Ephemeral mode ON (new threads hidden from Codex Desktop)",
+    toastEphemeralOff: "✓ Ephemeral mode OFF (new threads saved to Codex Desktop)",
+    handoffPill: (rev) => (rev > 0 ? `↻ Handed off to fresh Codex thread (Consensus Board r${rev} preserved)` : "↻ Handed off to fresh Codex thread (Gemini untouched)"),
+    attachedPill: (src) => `⇄ Attached Codex thread & Consensus Board from "${src}"`,
     resumeRecent: "Or continue a recent session:",
     toastToCodex: "✓ Main chat → Codex (0 Gemini tokens)",
     toastToGemini: "✓ Main chat → Gemini",
@@ -139,9 +159,29 @@ const I18N = {
     cwdFollowLabel: (name) => (name ? `跟随 ${name}` : "跟随当前项目"),
     cwdCustomLabel: (name) => `独立: ${name}`,
     cwdPlaceholder: "发首条消息自动跟随项目（或手动输入目录）",
-    newThreadTip: "开启全新 Codex 线程（日常压缩由 Codex 原生自动决定）",
+    newThreadTip: "交接给全新 Codex 线程（保留左侧 Gemini 与共享共识白板）",
     newPageTip: "切换到全新空白 Codex 页面",
-    newThreadBtn: "新线程",
+    handoffBtn: "交接新 Codex",
+    handoffTip: "关闭旧 Codex 线程并清屏，保留左侧 Gemini 与共享共识白板交给新 Codex 续跑",
+    attachToggleBtn: "接续旧 Codex",
+    attachToggleTip: "将另一个历史对话里的 Codex 线程与共识白板无损接续到当前新 Gemini 对话",
+    attachApplyBtn: "确认接续",
+    attachNoneOpt: "暂无其他可接续的 Codex 线程",
+    clearViewBtn: "清屏",
+    clearViewTip: "仅清空右侧面板画面气泡（保留 Codex 记忆、共识白板与归档）",
+    deleteBtn: "删除会话",
+    deleteConfirmBtn: "确认删除？",
+    deleteTip: "仅删除插件本地保存的该条会话记录（不删 Antigravity 左侧与 Codex 桌面版记录）",
+    ephemeralLabel: "无痕线程（新线程不写入 Codex 桌面版列表）",
+    ephemeralTip: "对新创建的 Codex 线程启用官方 ephemeral=true，仅内存运行、不写入 Codex 桌面版侧栏",
+    toastHandoff: "✓ 已交接至全新 Codex 线程（共识白板已保留）",
+    toastAttached: "✓ 已将旧 Codex 线程与白板接续到当前对话",
+    toastCleared: "✓ 已清空当前画面（记忆与白板已保留）",
+    toastDeleted: "✓ 已删除插件本地会话记录",
+    toastEphemeralOn: "✓ 已开启无痕线程（新线程不会写入 Codex 桌面版）",
+    toastEphemeralOff: "✓ 已关闭无痕线程（新线程正常同步至 Codex 桌面版）",
+    handoffPill: (rev) => (rev > 0 ? `↻ 已交接至全新 Codex 线程（保留共识白板 r${rev}，Gemini 未受影响）` : "↻ 已交接至全新 Codex 线程（左侧 Gemini 未受影响）"),
+    attachedPill: (src) => `⇄ 已从「${src}」接续旧 Codex 线程与共享共识白板`,
     resumeRecent: "或继续最近的历史会话：",
     toastToCodex: "✓ 主框已切换至 Codex（零 Gemini 消耗）",
     toastToGemini: "✓ 主框已切换至 Gemini",
@@ -231,6 +271,9 @@ let initialOpenHandled = false;
 let lastKnownConvId = null;
 let lastKnownAgent = null;
 let lastKnownRouteSeq = -1;
+let deleteConfirmTimer = null;
+let deleteConfirmArmed = false;
+let initialToolResultReceived = false;
 
 // Incremental turns state
 let clientConvId = null;
@@ -514,8 +557,17 @@ function applyStaticTranslations() {
 
   // Settings drawer labels & options
   el("lbl-session").textContent = t("lblSession");
-  el("reset-thread-btn").textContent = t("newThreadBtn");
-  el("reset-thread-btn").title = t("newThreadTip");
+  el("handoff-btn").textContent = t("handoffBtn");
+  el("handoff-btn").title = t("handoffTip");
+  el("attach-toggle-btn").textContent = t("attachToggleBtn");
+  el("attach-toggle-btn").title = t("attachToggleTip");
+  el("attach-apply-btn").textContent = t("attachApplyBtn");
+  el("clear-view-btn").textContent = t("clearViewBtn");
+  el("clear-view-btn").title = t("clearViewTip");
+  el("delete-session-btn").textContent = deleteConfirmArmed ? t("deleteConfirmBtn") : t("deleteBtn");
+  el("delete-session-btn").title = t("deleteTip");
+  el("lbl-ephemeral").textContent = t("ephemeralLabel");
+  el("lbl-ephemeral").title = t("ephemeralTip");
   el("lbl-model").textContent = t("lblModel");
   el("lbl-effort").textContent = t("lblEffort");
   el("lbl-sandbox").textContent = t("lblSandbox");
@@ -593,7 +645,8 @@ function renderEmptyState(convs = []) {
     const top = convs.slice(0, 3);
     html += `<div class="resume-box"><span class="resume-label">${escapeHtml(t("resumeRecent"))}</span><div class="resume-chips">`;
     for (const c of top) {
-      const label = `${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
+      const proj = c.cwd ? `[${baseName(c.cwd)}] ` : "";
+      const label = `${proj}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
       html += `<button class="resume-chip" type="button" data-conv-id="${escapeHtml(c.conversation_id)}" title="${escapeHtml(label)}">${escapeHtml(label)}</button>`;
     }
     html += `</div></div>`;
@@ -813,11 +866,16 @@ function renderTopbar(state) {
     el("cwd-status-hint").textContent = t("cwdFollowLabel", baseName(effCwd));
   }
 
+  // Ephemeral checkbox sync
+  if (typeof state?.codex_ephemeral === "boolean") {
+    el("ephemeral-toggle").checked = state.codex_ephemeral;
+  }
+
   // Conversation dropdown inside Settings (default "" = auto-follow active conversation)
   const convSel = el("conv-select");
   const convs = state?.conversations || [];
   const activeTitle = standbyMode ? "" : (sess?.title || (state?.active_conversation_id ? state.active_conversation_id.slice(0, 8) : ""));
-  const sig = activeLang + "|" + (standbyMode ? "standby" : "live") + "|" + (selectedConvId || "") + "|" + activeTitle + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
+  const sig = activeLang + "|" + (standbyMode ? "standby" : "live") + "|" + (selectedConvId || "") + "|" + activeTitle + "|" + convs.map((c) => `${c.conversation_id}:${c.title}:${c.cwd || ""}:${c.status}:${c.turn_count}`).join("|") + "|" + (state?.active_conversation_id || "");
   if (convSel.dataset.sig !== sig) {
     convSel.dataset.sig = sig;
     convSel.innerHTML = "";
@@ -829,11 +887,42 @@ function renderTopbar(state) {
       const opt = document.createElement("option");
       opt.value = c.conversation_id;
       const mark = c.status === "running" ? "● " : "";
-      opt.textContent = `${mark}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
+      const proj = c.cwd ? `[${baseName(c.cwd)}] ` : "";
+      opt.textContent = `${mark}${proj}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
       convSel.appendChild(opt);
     }
     convSel.value = selectedConvId || "";
   }
+
+  // Populate attachable Codex threads picker (excluding current bound conversation)
+  const curTargetCid = standbyMode ? null : (selectedConvId || state?.active_conversation_id || null);
+  const attachSel = el("attach-select");
+  const attachable = convs.filter((c) => c.has_thread && c.conversation_id !== curTargetCid);
+  const aSig = activeLang + "|" + (curTargetCid || "") + "|" + attachable.map((c) => `${c.conversation_id}:${c.title}:${c.cwd || ""}`).join("|");
+  if (attachSel.dataset.sig !== aSig) {
+    attachSel.dataset.sig = aSig;
+    attachSel.innerHTML = "";
+    if (!attachable.length) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = t("attachNoneOpt");
+      attachSel.appendChild(opt);
+      el("attach-apply-btn").disabled = true;
+    } else {
+      for (const c of attachable) {
+        const opt = document.createElement("option");
+        opt.value = c.conversation_id;
+        const proj = c.cwd ? `[${baseName(c.cwd)}] ` : "";
+        opt.textContent = `${proj}${c.title || c.conversation_id.slice(0, 8)} (${c.turn_count})`;
+        attachSel.appendChild(opt);
+      }
+      el("attach-apply-btn").disabled = false;
+    }
+  }
+  el("handoff-btn").disabled = standbyMode || isRunning;
+  el("clear-view-btn").disabled = standbyMode || isRunning;
+  el("attach-toggle-btn").disabled = standbyMode || isRunning;
+  el("delete-session-btn").disabled = isRunning || (!curTargetCid);
 }
 
 function buildTurnElement(turn, index) {
@@ -862,6 +951,12 @@ function buildTurnElement(turn, index) {
       const toCodex = turn.to_agent === "codex";
       div.className = "system-note " + (toCodex ? "route-codex" : "route-gemini");
       div.textContent = toCodex ? t("routePillCodex") : t("routePillGemini");
+    } else if (turn.note_type === "codex_handoff") {
+      div.className = "system-note route-codex";
+      div.textContent = t("handoffPill", turn.board_rev || 0);
+    } else if (turn.note_type === "attached_thread") {
+      div.className = "system-note route-gemini";
+      div.textContent = t("attachedPill", turn.source_title || "");
     } else {
       div.className = "system-note";
       div.textContent = turn.text || "";
@@ -1260,7 +1355,7 @@ async function pollState(immediate = false) {
       pollQueued = false;
       pollTimer = setTimeout(() => pollState(false), 10);
     } else {
-      const interval = (!standbyMode && lastState?.session?.status === "running") ? 120 : 1000;
+      const interval = (!standbyMode && lastState?.session?.status === "running") ? 120 : 250;
       pollTimer = setTimeout(() => pollState(false), interval);
     }
   }
@@ -1466,8 +1561,8 @@ function wireEvents() {
     }
   });
 
-  // Settings "New Thread" resets backend Codex thread; quick "+" opens a fresh blank page
-  el("reset-thread-btn").addEventListener("click", async () => {
+  // Handoff to fresh Codex thread (preserves Gemini + Consensus Board, clears old visual bubbles)
+  el("handoff-btn").addEventListener("click", async () => {
     if (standbyMode) {
       showRouteToast("", false, t("toastFreshPage"));
       return;
@@ -1476,12 +1571,98 @@ function wireEvents() {
       await callTool("codex_dialogue_config", {
         ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
         reset_thread: true,
+        clear_turns: true,
       });
+      showRouteToast("codex", false, t("toastHandoff"));
       pollState(true);
     } catch (err) {
       flashStatus(err.message || "Error");
     }
   });
+
+  // Attach existing Codex thread & Consensus Board to current Gemini conversation
+  el("attach-toggle-btn").addEventListener("click", () => {
+    el("attach-row").classList.toggle("open");
+  });
+  el("attach-apply-btn").addEventListener("click", async () => {
+    const srcId = el("attach-select").value;
+    if (!srcId || standbyMode) return;
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        attach_from_conversation_id: srcId,
+      });
+      el("attach-row").classList.remove("open");
+      showRouteToast("gemini", false, t("toastAttached"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Clear panel display only (keeps Codex memory & board)
+  el("clear-view-btn").addEventListener("click", async () => {
+    if (standbyMode) return;
+    try {
+      await callTool("codex_dialogue_config", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        clear_turns: true,
+      });
+      showRouteToast("", false, t("toastCleared"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Two-step Delete plugin session record (never uses blocked iframe confirm())
+  const resetDeleteConfirm = () => {
+    deleteConfirmArmed = false;
+    clearTimeout(deleteConfirmTimer);
+    const btn = el("delete-session-btn");
+    btn.className = "mini-btn danger-outline";
+    btn.textContent = t("deleteBtn");
+  };
+  el("delete-session-btn").addEventListener("click", async () => {
+    const targetCid = standbyMode ? null : (selectedConvId || lastState?.active_conversation_id);
+    if (!targetCid) return;
+    if (!deleteConfirmArmed) {
+      deleteConfirmArmed = true;
+      const btn = el("delete-session-btn");
+      btn.className = "mini-btn danger-solid";
+      btn.textContent = t("deleteConfirmBtn");
+      clearTimeout(deleteConfirmTimer);
+      deleteConfirmTimer = setTimeout(resetDeleteConfirm, 4000);
+      return;
+    }
+    resetDeleteConfirm();
+    try {
+      await callTool("codex_dialogue_delete_session", { conversation_id: targetCid });
+      enterStandbyMode(lastState?.hook_seq ?? 0, true);
+      showRouteToast("", false, t("toastDeleted"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Ephemeral mode toggle (official thread/start ephemeral=true)
+  el("ephemeral-toggle").addEventListener("change", async (e) => {
+    const enabled = Boolean(e.target.checked);
+    try {
+      await callTool("codex_dialogue_config", {
+        ...configScopeArgs(),
+        codex_ephemeral: enabled,
+      });
+      showRouteToast("", false, enabled ? t("toastEphemeralOn") : t("toastEphemeralOff"));
+      pollState(true);
+    } catch (err) {
+      e.target.checked = !enabled;
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Quick "+" opens a fresh blank page
   el("new-thread-quick").addEventListener("click", () => {
     enterStandbyMode(lastState?.hook_seq ?? 0, false);
   });
@@ -1575,12 +1756,32 @@ function wireEvents() {
   });
 }
 
+function hydrateMeta(meta) {
+  if (!meta) return false;
+  let hydrated = false;
+  if (meta.models?.models?.length) {
+    cachedModels = meta.models.models;
+    renderModelOptions();
+    hydrated = true;
+  }
+  if (meta.quota && (meta.quota.available || meta.quota.plan_type)) {
+    cachedQuota = meta.quota;
+    renderQuotaDisplay();
+    hydrated = true;
+  }
+  return hydrated;
+}
+
 // Register handlers BEFORE app.connect() per Antigravity MCP Apps spec
 app.onhostcontextchanged = (ctx) => applyTheme(ctx);
 app.ontoolresult = (result) => {
   const sc = result?.structuredContent;
   if (sc && sc.conversations) {
+    initialToolResultReceived = true;
     lastState = sc;
+    if (sc.meta && hydrateMeta(sc.meta)) {
+      metaLoaded = true;
+    }
     if (!initialOpenHandled) {
       initialOpenHandled = true;
       if (sc.open_in_standby) {
@@ -1606,8 +1807,15 @@ async function boot() {
   wireEvents();
   await app.connect();
   applyTheme(app.getHostContext());
-  pollState();
-  loadMeta();
+  if (!initialToolResultReceived) {
+    pollState();
+  } else {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => pollState(false), 250);
+  }
+  if (!metaLoaded) {
+    loadMeta();
+  }
 }
 
 boot();

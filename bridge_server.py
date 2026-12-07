@@ -70,19 +70,24 @@ class DialogueManager:
         self._hook_seq: int = 0
         self._pending_defaults: dict[str, Any] = {}
         self._ui_prefs: dict[str, Any] = self._load_ui_prefs()
+        self._meta_lock = threading.Lock()
+        self._meta_cache: dict[str, Any] = {"models": {}, "quota": {}, "models_ts": 0.0, "quota_ts": 0.0, "refreshing": False}
         self._load_existing_sessions()
 
     def _load_ui_prefs(self) -> dict[str, Any]:
+        prefs: dict[str, Any] = {"ui_lang": "auto", "codex_ephemeral": False}
         try:
             if self.prefs_path.is_file():
                 data = json.loads(self.prefs_path.read_text(encoding="utf-8"))
                 if isinstance(data, dict):
                     lang = data.get("ui_lang")
                     if lang in {"auto", "en", "zh"}:
-                        return {"ui_lang": lang}
+                        prefs["ui_lang"] = lang
+                    if isinstance(data.get("codex_ephemeral"), bool):
+                        prefs["codex_ephemeral"] = data["codex_ephemeral"]
         except Exception:
             pass
-        return {"ui_lang": "auto"}
+        return prefs
 
     def _save_ui_prefs_locked(self) -> None:
         try:
@@ -504,6 +509,7 @@ class DialogueManager:
                     return bool(sess.get("cancel_requested"))
 
             try:
+                eff_ephemeral = bool(self._ui_prefs.get("codex_ephemeral", False))
                 try:
                     result = self.client._execute_turn(
                         prompt=prompt_for_codex,
@@ -518,6 +524,7 @@ class DialogueManager:
                         delta_cb=on_delta,
                         compacted_cb=on_compacted,
                         developer_instructions=dev_instructions,
+                        ephemeral_override=eff_ephemeral,
                         cancel_check=is_cancelled,
                     )
                 except RuntimeError as exc:
@@ -535,6 +542,7 @@ class DialogueManager:
                             delta_cb=on_delta,
                             compacted_cb=on_compacted,
                             developer_instructions=dev_instructions,
+                            ephemeral_override=eff_ephemeral,
                             cancel_check=is_cancelled,
                         )
                     else:
@@ -967,6 +975,39 @@ class DialogueManager:
                 "archive_path": str(apath),
             }
 
+    def delete_session(self, conv_id: Optional[str]) -> dict[str, Any]:
+        cid = (conv_id or "").strip()
+        if not cid:
+            raise ValueError("Missing conversation_id to delete.")
+        with self._lock:
+            sess = self._sessions.get(cid)
+            if not sess:
+                return {"deleted": False, "conversation_id": cid}
+            if sess.get("status") == "running":
+                raise RuntimeError("Codex is still running in this session. Stop it before deleting.")
+            old_tid = sess.get("thread_id")
+            self._sessions.pop(cid, None)
+            self._conv_locks.pop(cid, None)
+            for path in (self._session_path(cid), self._board_path(cid), self._archive_path(cid)):
+                try:
+                    if path.exists():
+                        path.unlink()
+                except OSError:
+                    pass
+            if self._active_conv_id == cid:
+                remaining = sorted(
+                    self._sessions.values(),
+                    key=lambda s: float(s.get("updated_at") or 0.0),
+                    reverse=True,
+                )
+                self._active_conv_id = remaining[0]["conversation_id"] if remaining else None
+        if old_tid:
+            try:
+                self.client.manage_threads("close", thread_id=old_tid)
+            except Exception:
+                pass
+        return {"deleted": True, "conversation_id": cid, "active_conversation_id": self._active_conv_id}
+
     def update_config(
         self,
         conv_id: Optional[str],
@@ -978,14 +1019,22 @@ class DialogueManager:
         codex_cwd: Optional[str] = None,
         sync_mode: Optional[str] = None,
         ui_lang: Optional[str] = None,
+        codex_ephemeral: Optional[bool] = None,
+        attach_from_conversation_id: Optional[str] = None,
         standby: bool = False,
         reset_thread: bool = False,
         clear_turns: bool = False,
     ) -> dict[str, Any]:
         cid = conv_id or self._active_conv_id or "default"
         with self._lock:
+            prefs_changed = False
             if ui_lang in {"auto", "en", "zh"}:
                 self._ui_prefs["ui_lang"] = ui_lang
+                prefs_changed = True
+            if codex_ephemeral is not None:
+                self._ui_prefs["codex_ephemeral"] = bool(codex_ephemeral)
+                prefs_changed = True
+            if prefs_changed:
                 self._save_ui_prefs_locked()
             if standby:
                 if sandbox in {"read-only", "workspace-write"}:
@@ -1016,21 +1065,26 @@ class DialogueManager:
                     "reasoning_effort": self._pending_defaults.get("reasoning_effort"),
                     "codex_cwd": self._pending_defaults.get("codex_cwd", ""),
                     "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+                    "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
                 }
-            # Allow updating global UI language even before any session exists
+            # Allow updating global UI prefs even before any session exists
             if (
-                ui_lang is not None
+                (ui_lang is not None or codex_ephemeral is not None)
                 and sandbox is None
                 and model is None
                 and reasoning_effort is None
                 and active_agent is None
                 and codex_cwd is None
                 and sync_mode is None
+                and attach_from_conversation_id is None
                 and not reset_thread
                 and not clear_turns
                 and cid not in self._sessions
             ):
-                return {"ui_lang": self._ui_prefs.get("ui_lang", "auto")}
+                return {
+                    "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+                    "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
+                }
             sess = self.get_or_create_session(cid)
             if sandbox in {"read-only", "workspace-write"}:
                 sess["sandbox"] = sandbox
@@ -1052,11 +1106,53 @@ class DialogueManager:
                 else:
                     expanded = os.path.normpath(os.path.expanduser(cleaned_cwd))
                     if not os.path.isdir(expanded):
-                        raise ValueError(f"目录不存在：{expanded}")
+                        raise ValueError(f"Directory does not exist: {expanded}")
                     sess["codex_cwd"] = expanded
+            if attach_from_conversation_id:
+                src_id = attach_from_conversation_id.strip()
+                if src_id == cid:
+                    raise ValueError("Cannot attach a session to itself.")
+                src = self._sessions.get(src_id)
+                if not src:
+                    raise ValueError("Source session not found.")
+                if sess.get("status") == "running" or src.get("status") == "running":
+                    raise RuntimeError("Stop running Codex turns before attaching a thread.")
+                src_tid = src.get("thread_id")
+                if not src_tid:
+                    raise ValueError("Source session does not have an active Codex thread.")
+                old_tid = sess.get("thread_id")
+                sess["thread_id"] = src_tid
+                src["thread_id"] = None
+                if src.get("model"):
+                    sess["model"] = src["model"]
+                if src.get("reasoning_effort"):
+                    sess["reasoning_effort"] = src["reasoning_effort"]
+                # Copy source consensus board so the new Gemini conversation inherits verified conclusions
+                src_board = self._refresh_board_from_disk_locked(src, edited_by_gemini=False)
+                if src_board.strip() and src_board.strip() != DEFAULT_BOARD_TEMPLATE.strip():
+                    written, mtime = write_board_file(self._board_path(cid), src_board)
+                    new_rev = max(int(sess.get("board_rev", 0)), int(src.get("board_rev", 0))) + 1
+                    sess["board_rev"] = new_rev
+                    sess["board_hash"] = text_hash(written)
+                    sess["board_mtime"] = mtime
+                    sess["gemini_seen_board_rev"] = -1
+                    sess["codex_seen_board_rev"] = new_rev
+                sess["turns"].append({
+                    "role": "system_note",
+                    "note_type": "attached_thread",
+                    "source_title": src.get("title") or src_id[:8],
+                    "timestamp": time.time(),
+                })
+                src["updated_at"] = time.time()
+                self._save_session_locked(src)
+                if old_tid and old_tid != src_tid:
+                    try:
+                        self.client.manage_threads("close", thread_id=old_tid)
+                    except Exception:
+                        pass
             if reset_thread:
                 if sess.get("status") == "running":
-                    raise RuntimeError("Codex 正在生成回复，请先中断后再重置线程。")
+                    raise RuntimeError("Codex is still running. Stop it before handing off to a new thread.")
                 old_tid = sess.get("thread_id")
                 sess["thread_id"] = None
                 sess["codex_seen_board_rev"] = 0
@@ -1068,6 +1164,13 @@ class DialogueManager:
             if clear_turns:
                 sess["turns"] = []
                 sess["turns_epoch"] = int(sess.get("turns_epoch", 1)) + 1
+            if reset_thread:
+                sess["turns"].append({
+                    "role": "system_note",
+                    "note_type": "codex_handoff",
+                    "board_rev": int(sess.get("board_rev", 0)),
+                    "timestamp": time.time(),
+                })
             sess["updated_at"] = time.time()
             self._save_session_locked(sess)
             return {
@@ -1081,6 +1184,7 @@ class DialogueManager:
                 "codex_cwd": sess.get("codex_cwd") or "",
                 "effective_cwd": self._resolve_codex_cwd(sess),
                 "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+                "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
             }
 
     def get_ui_state(
@@ -1107,6 +1211,8 @@ class DialogueManager:
                     "title": s.get("title") or s["conversation_id"][:8],
                     "active_agent": s.get("active_agent", "gemini"),
                     "status": s.get("status", "idle"),
+                    "cwd": s.get("codex_cwd") or s.get("cwd") or "",
+                    "has_thread": bool(s.get("thread_id")),
                     "turn_count": len(s.get("turns") or []),
                     "updated_at": s.get("updated_at", 0.0),
                 }
@@ -1179,22 +1285,62 @@ class DialogueManager:
             "conversations": conv_list,
             "session": session_view,
             "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+            "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
             "hook_seq": self._hook_seq,
             "pending_defaults": dict(self._pending_defaults),
         }
 
-    def get_models_and_quota(self) -> dict[str, Any]:
-        models_info: dict[str, Any] = {}
-        quota_info: dict[str, Any] = {}
-        try:
-            models_info = self.client.list_models()
-        except Exception as exc:
-            models_info = {"error": str(exc)}
-        try:
-            quota_info = self.client.get_rate_limits()
-        except Exception as exc:
-            quota_info = {"available": False, "error": str(exc)}
-        return {"models": models_info, "quota": quota_info}
+    def _refresh_meta_sync(self) -> dict[str, Any]:
+        now = time.time()
+        with self._meta_lock:
+            need_models = (now - self._meta_cache["models_ts"]) > 300 or not self._meta_cache["models"].get("models")
+            need_quota = (now - self._meta_cache["quota_ts"]) > 60
+        models_info: Optional[dict[str, Any]] = None
+        quota_info: Optional[dict[str, Any]] = None
+        if need_models:
+            try:
+                models_info = self.client.list_models()
+            except Exception as exc:
+                models_info = {"error": str(exc)}
+        if need_quota:
+            try:
+                quota_info = self.client.get_rate_limits()
+            except Exception as exc:
+                quota_info = {"available": False, "error": str(exc)}
+        with self._meta_lock:
+            if models_info is not None:
+                self._meta_cache["models"] = models_info
+                if not models_info.get("error"):
+                    self._meta_cache["models_ts"] = time.time()
+            if quota_info is not None:
+                self._meta_cache["quota"] = quota_info
+                if quota_info.get("available"):
+                    self._meta_cache["quota_ts"] = time.time()
+            self._meta_cache["refreshing"] = False
+            return {"models": dict(self._meta_cache["models"]), "quota": dict(self._meta_cache["quota"])}
+
+    def warm_meta_async(self) -> None:
+        with self._meta_lock:
+            if self._meta_cache["refreshing"]:
+                return
+            self._meta_cache["refreshing"] = True
+        threading.Thread(target=self._refresh_meta_sync, daemon=True).start()
+
+    def get_models_and_quota(self, allow_stale: bool = False) -> dict[str, Any]:
+        now = time.time()
+        with self._meta_lock:
+            has_cached = bool(self._meta_cache["models"].get("models")) or bool(self._meta_cache["quota"].get("available"))
+            fresh = (now - self._meta_cache["models_ts"] <= 300) and (now - self._meta_cache["quota_ts"] <= 60)
+            snapshot = {"models": dict(self._meta_cache["models"]), "quota": dict(self._meta_cache["quota"])}
+        if has_cached and fresh:
+            return snapshot
+        if allow_stale:
+            self.warm_meta_async()
+            return snapshot if has_cached else {}
+        if has_cached:
+            self.warm_meta_async()
+            return snapshot
+        return self._refresh_meta_sync()
 
 
 def start_local_http_bridge(manager: DialogueManager, data_dir: Path) -> tuple[ThreadingHTTPServer, int, str]:
@@ -1377,10 +1523,25 @@ TOOLS = [
                 "active_agent": {"type": "string", "enum": ["codex", "gemini"]},
                 "codex_cwd": {"type": "string"},
                 "ui_lang": {"type": "string", "enum": ["auto", "en", "zh"]},
+                "codex_ephemeral": {"type": "boolean"},
+                "attach_from_conversation_id": {"type": "string"},
                 "standby": {"type": "boolean"},
                 "reset_thread": {"type": "boolean"},
                 "clear_turns": {"type": "boolean"},
             },
+            "additionalProperties": False,
+        },
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
+        "name": "codex_dialogue_delete_session",
+        "description": "App-only: 删除插件本地保存的指定历史会话记录（.json / .board.md / .archive.jsonl）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {"type": "string", "minLength": 1},
+            },
+            "required": ["conversation_id"],
             "additionalProperties": False,
         },
         "_meta": {"ui": {"visibility": ["app"]}},
@@ -1511,6 +1672,9 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                     req_meta = params.get("_meta") or {}
                     explicit_cid = args.get("conversation_id") or req_meta.get("conversationId") or req_meta.get("conversation_id")
                     state = manager.get_ui_state(explicit_cid)
+                    cached_meta = manager.get_models_and_quota(allow_stale=True)
+                    if cached_meta:
+                        state["meta"] = cached_meta
                     sess = state.get("session")
                     if not explicit_cid and sess and int(sess.get("total_turns") or 0) > 0:
                         state["open_in_standby"] = True
@@ -1560,10 +1724,17 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         active_agent=args.get("active_agent"),
                         codex_cwd=args.get("codex_cwd"),
                         ui_lang=args.get("ui_lang"),
+                        codex_ephemeral=args.get("codex_ephemeral"),
+                        attach_from_conversation_id=args.get("attach_from_conversation_id"),
                         standby=bool(args.get("standby")),
                         reset_thread=bool(args.get("reset_thread")),
                         clear_turns=bool(args.get("clear_turns")),
                     )
+                    send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
+                    return
+
+                if name == "codex_dialogue_delete_session":
+                    res = manager.delete_session(args.get("conversation_id"))
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
                     return
 
@@ -1624,6 +1795,7 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     manager = DialogueManager(data_dir)
+    manager.warm_meta_async()
     http_server, _port, _token = start_local_http_bridge(manager, data_dir)
     try:
         run_mcp_stdio(manager)

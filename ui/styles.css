@@ -347,6 +347,46 @@ html, body {
   align-items: center;
   gap: 6px;
 }
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.attach-row {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+.attach-row.open { display: flex; }
+.toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--fg-2);
+  cursor: pointer;
+  user-select: none;
+}
+.toggle-row input {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.mini-btn.danger-outline {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.mini-btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #ffffff;
+  font-weight: 600;
+}
 
 .ctrl-select, .ctrl-input {
   width: 100%;

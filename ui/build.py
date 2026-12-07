@@ -103,9 +103,17 @@ def main() -> None:
         <div class="settings-grid">
           <div class="field field-full">
             <label id="lbl-session" class="field-label" for="conv-select">Session</label>
-            <div class="field-row">
-              <select id="conv-select" class="ctrl-select"></select>
-              <button id="reset-thread-btn" class="mini-btn" type="button">New Thread</button>
+            <select id="conv-select" class="ctrl-select"></select>
+            <div class="session-actions">
+              <button id="handoff-btn" class="mini-btn" type="button">Handoff New Codex</button>
+              <button id="attach-toggle-btn" class="mini-btn" type="button">Attach Thread</button>
+              <button id="clear-view-btn" class="mini-btn" type="button">Clear View</button>
+              <span class="spacer"></span>
+              <button id="delete-session-btn" class="mini-btn danger-outline" type="button">Delete</button>
+            </div>
+            <div id="attach-row" class="attach-row">
+              <select id="attach-select" class="ctrl-select"></select>
+              <button id="attach-apply-btn" class="mini-btn primary" type="button">Attach</button>
             </div>
           </div>
 
@@ -167,6 +175,12 @@ def main() -> None:
           </div>
           <span id="quota-detail"></span>
         </div>
+        <div class="settings-foot" style="padding-top:6px">
+          <label class="toggle-row" for="ephemeral-toggle">
+            <input id="ephemeral-toggle" type="checkbox" />
+            <span id="lbl-ephemeral">Ephemeral threads (hide from Codex Desktop)</span>
+          </label>
+        </div>
       </div>
 
       <!-- Collapsible Consensus Board Drawer -->
@@ -186,7 +200,11 @@ def main() -> None:
     <div class="stream-wrap">
       <div id="route-toast" class="route-toast" role="status" aria-live="polite"></div>
       <main id="stream" class="stream">
-        <div id="empty-state" class="empty-state"></div>
+        <div id="empty-state" class="empty-state">
+          <h3>Gemini × Codex Research Dialogue</h3>
+          <p>Type <code>&gt;codex</code> or <code>@codex</code> in the main chat box to talk directly to local official Codex with zero Gemini paraphrasing.</p>
+          <p>Switch back anytime with <code>&gt;gemini</code> or <code>@gemini</code> without interrupting Codex.</p>
+        </div>
         <div id="turns-slot"></div>
         <div id="streaming-slot"></div>
       </main>
