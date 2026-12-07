@@ -1317,6 +1317,7 @@ let metaLoaded = false;
 // Standby ("Fresh New Codex Page") & route switch notification state
 let standbyMode = false;
 let standbySinceHookSeq = -1;
+let syncStandbySeqOnVisible = false;
 let initialOpenHandled = false;
 let lastKnownConvId = null;
 let lastKnownAgent = null;
@@ -2305,20 +2306,31 @@ async function pollState(immediate = false) {
     }
     const state = await callTool("codex_dialogue_state", reqArgs);
     if (state) {
-      // On first load without explicit conversation binding, open on a fresh blank page
-      // if the latest session already has old history (unless SessionStart created a blank one)
+      // On first load without explicit conversation binding:
+      // - If the active session already has old history, open on a fresh Standby page.
+      // - If the active session is brand-new empty (e.g. from SessionStart), pin this panel to it.
       if (!initialOpenHandled) {
         initialOpenHandled = true;
-        if (!selectedConvId && state.session && (state.session.total_turns || 0) > 0) {
-          lastState = state;
-          enterStandbyMode(state.hook_seq ?? 0, true);
-          return;
+        if (!selectedConvId && state.session) {
+          if ((state.session.total_turns || 0) > 0) {
+            lastState = state;
+            enterStandbyMode(state.hook_seq ?? 0, true);
+            return;
+          }
+          if (state.active_conversation_id) {
+            selectedConvId = state.active_conversation_id;
+          }
         }
       }
-      // Auto-exit Standby the moment a new message or SessionStart arrives from Antigravity
+      // If panel was hidden while in Standby, ignore hook events from other background tabs
+      if (standbyMode && syncStandbySeqOnVisible) {
+        syncStandbySeqOnVisible = false;
+        standbySinceHookSeq = state.hook_seq ?? standbySinceHookSeq;
+      }
+      // Auto-exit Standby and PIN this panel to the active conversation when a message arrives while visible
       if (standbyMode && (state.hook_seq ?? 0) > standbySinceHookSeq) {
         standbyMode = false;
-        selectedConvId = null;
+        selectedConvId = state.active_conversation_id || null;
         clientConvId = null;
         clientTurnsEpoch = -1;
         clientTotalTurns = 0;
@@ -2647,7 +2659,10 @@ function wireEvents() {
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) pollState();
+    if (!document.hidden) {
+      if (standbyMode) syncStandbySeqOnVisible = true;
+      pollState(true);
+    }
   });
 }
 
@@ -2662,6 +2677,9 @@ app.ontoolresult = (result) => {
       if (sc.open_in_standby) {
         enterStandbyMode(sc.hook_seq ?? 0, true);
         return;
+      }
+      if (!selectedConvId && sc.active_conversation_id) {
+        selectedConvId = sc.active_conversation_id;
       }
     }
     renderTopbar(sc);
