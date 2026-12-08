@@ -1,7 +1,7 @@
 /* Antigravity Codex Dialogue aux_pane MCP App controller (compact UI + fixed viewport + EN/ZH i18n + cached KaTeX streaming) */
 /* Expects globals: marked, katex, and McpExtApps ({ App, applyDocumentTheme, applyHostStyleVariables }) */
 
-const { App, applyDocumentTheme, applyHostStyleVariables } = window.McpExtApps;
+const { App, applyDocumentTheme, applyHostStyleVariables, McpUiOpenLinkResultSchema } = window.McpExtApps;
 
 // Disable autoResize for full-height aux_pane so host never distorts viewport height or scrolls past composer
 const app = new App({ name: "codex-dialogue", version: "0.4.0" }, {}, { autoResize: false });
@@ -142,6 +142,21 @@ const I18N = {
     quotaShort: (r5) => `5h ${r5}%`,
     quotaFull: (r5, rwk) => (rwk !== null ? `Quota 5h: ${r5}% · Wk: ${rwk}%` : `Quota 5h: ${r5}%`),
     toolErr: (n) => `Tool call failed: ${n}`,
+    previewOpenIde: "Open in IDE",
+    previewOpenIdeTip: "Open this file in a native Antigravity side-pane tab",
+    previewOpenSys: "Open App",
+    previewOpenSysTip: "Open with your OS default application (e.g. Preview, QuickTime)",
+    previewCopyPath: "Copy Path",
+    previewLoading: "Loading file preview…",
+    previewTruncated: "Preview truncated at 512 KB — click 'Open in IDE' to view the full file.",
+    previewTooLarge: "File is too large for inline preview — open it directly in IDE or your system app.",
+    previewOther: "This file type cannot be previewed inline — open it in IDE or your system app.",
+    previewDir: "This link points to a folder — click 'Open App' to view it in your file manager.",
+    previewErrPrefix: "Cannot open preview: ",
+    previewZoomHint: "Click image to zoom in / out",
+    toastOpenedIde: "✓ Opened in Antigravity tab",
+    toastOpenedSys: "✓ Opened with system app",
+    toastOpenIdeFallback: "Opened with system app (file outside workspace)",
   },
   zh: {
     docTitle: "Codex 对话",
@@ -278,6 +293,21 @@ const I18N = {
     quotaShort: (r5) => `5h ${r5}%`,
     quotaFull: (r5, rwk) => (rwk !== null ? `额度 5h: ${r5}% · 周: ${rwk}%` : `额度 5h: ${r5}%`),
     toolErr: (n) => `工具调用失败: ${n}`,
+    previewOpenIde: "在 IDE 打开",
+    previewOpenIdeTip: "在 Antigravity 原生标签页中打开该文件",
+    previewOpenSys: "系统打开",
+    previewOpenSysTip: "使用系统默认应用打开（如预览、QuickTime 等）",
+    previewCopyPath: "复制路径",
+    previewLoading: "正在加载文件预览…",
+    previewTruncated: "预览已截断至 512 KB — 点击上方「在 IDE 打开」查看完整文件。",
+    previewTooLarge: "文件体积较大，不支持内联预览 — 请点击上方「在 IDE 打开」或「系统打开」直接查看。",
+    previewOther: "此文件格式不支持内联预览 — 请点击上方「在 IDE 打开」或「系统打开」查看。",
+    previewDir: "这是一个目录 — 点击上方「系统打开」在访达 / 文件管理器中查看。",
+    previewErrPrefix: "无法打开预览：",
+    previewZoomHint: "点击图片可放大 / 还原",
+    toastOpenedIde: "✓ 已在 Antigravity 标签页打开",
+    toastOpenedSys: "✓ 已使用系统应用打开",
+    toastOpenIdeFallback: "文件不在当前工作区，已改用系统应用打开",
   },
 };
 
@@ -328,6 +358,8 @@ let liveCardMounted = false;
 let loadedBoardRev = -1;
 let loadedBoardConvId = null;
 let boardEditMode = false;
+let previewCurrent = null;
+let previewReqSeq = 0;
 
 const el = (id) => document.getElementById(id);
 const t = (key, ...args) => {
@@ -645,6 +677,13 @@ function applyStaticTranslations() {
   el("panel-input").placeholder = t("composerPlaceholder");
   el("send-btn").textContent = t("sendBtn");
   el("scroll-bottom-btn").textContent = t("scrollBottom");
+
+  // Preview Lightbox buttons
+  el("preview-open-ide").textContent = t("previewOpenIde");
+  el("preview-open-ide").title = t("previewOpenIdeTip");
+  el("preview-open-sys").textContent = t("previewOpenSys");
+  el("preview-open-sys").title = t("previewOpenSysTip");
+  el("preview-copy-path").textContent = t("previewCopyPath");
 
   renderModelOptions();
   renderQuotaDisplay();
@@ -1574,6 +1613,199 @@ async function loadMeta() {
   }
 }
 
+function fmtBytes(n) {
+  if (!n || n <= 0) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function closeFilePreview() {
+  previewReqSeq++;
+  previewCurrent = null;
+  el("preview-overlay").classList.remove("open");
+  el("preview-body").innerHTML = "";
+}
+
+async function openInAntigravityFileView(uri) {
+  if (!uri || !McpUiOpenLinkResultSchema) return false;
+  try {
+    const res = await app.request(
+      {
+        method: "com.google.antigravity/toggle-aux-pane",
+        params: { tabType: "fileView", uri },
+      },
+      McpUiOpenLinkResultSchema,
+    );
+    return !res?.isError;
+  } catch (_e) {
+    return false;
+  }
+}
+
+async function openFileWithSystem(path) {
+  await callTool("codex_dialogue_open_path", {
+    ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+    path,
+  });
+}
+
+async function openLocalFilePreview(rawPath, linkLabel = "", baseDir = "") {
+  const seq = ++previewReqSeq;
+  previewCurrent = { resolved_path: rawPath, uri: "" };
+
+  const overlay = el("preview-overlay");
+  const titleEl = el("preview-title");
+  const metaEl = el("preview-meta");
+  const bodyEl = el("preview-body");
+  const ideBtn = el("preview-open-ide");
+  const sysBtn = el("preview-open-sys");
+  const copyBtn = el("preview-copy-path");
+
+  titleEl.textContent = linkLabel || baseName(rawPath) || rawPath;
+  titleEl.title = rawPath;
+  metaEl.style.display = "none";
+  ideBtn.disabled = true;
+  sysBtn.disabled = true;
+  copyBtn.disabled = true;
+  bodyEl.innerHTML = `<div class="preview-fallback">${escapeHtml(t("previewLoading"))}</div>`;
+  overlay.classList.add("open");
+
+  try {
+    const data = await callTool("codex_dialogue_preview_file", {
+      ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      path: rawPath,
+      ...(baseDir ? { base_dir: baseDir } : {}),
+    });
+    if (seq !== previewReqSeq) return;
+    previewCurrent = data;
+
+    titleEl.textContent = data.filename || linkLabel || baseName(rawPath);
+    titleEl.title = data.resolved_path || rawPath;
+    const extTag = (data.filename || "").includes(".") ? data.filename.split(".").pop().toUpperCase() : (data.kind || "").toUpperCase();
+    const sizeStr = fmtBytes(data.size_bytes);
+    const metaText = [extTag, sizeStr].filter(Boolean).join(" · ");
+    if (metaText) {
+      metaEl.textContent = metaText;
+      metaEl.style.display = "inline-block";
+    }
+    ideBtn.disabled = !data.uri || data.kind === "dir";
+    sysBtn.disabled = !data.resolved_path;
+    copyBtn.disabled = !data.resolved_path;
+
+    bodyEl.innerHTML = "";
+    if (data.kind === "image" && data.data_url) {
+      const wrap = document.createElement("div");
+      wrap.className = "preview-media-wrap";
+      const img = document.createElement("img");
+      img.className = "preview-img";
+      img.src = data.data_url;
+      img.alt = data.filename || "";
+      img.title = t("previewZoomHint");
+      img.addEventListener("click", () => wrap.classList.toggle("zoomed"));
+      wrap.appendChild(img);
+      bodyEl.appendChild(wrap);
+      return;
+    }
+
+    if (data.kind === "video" && data.data_url) {
+      const wrap = document.createElement("div");
+      wrap.className = "preview-media-wrap";
+      const vid = document.createElement("video");
+      vid.className = "preview-video";
+      vid.src = data.data_url;
+      vid.controls = true;
+      vid.autoplay = true;
+      vid.loop = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      wrap.appendChild(vid);
+      bodyEl.appendChild(wrap);
+      return;
+    }
+
+    if (data.kind === "markdown" && typeof data.text === "string") {
+      if (data.truncated) {
+        const note = document.createElement("div");
+        note.className = "preview-notice";
+        note.textContent = t("previewTruncated");
+        bodyEl.appendChild(note);
+      }
+      const md = document.createElement("div");
+      md.className = "md-body";
+      md.innerHTML = renderMarkdownWithLatex(data.text);
+      bodyEl.appendChild(md);
+      return;
+    }
+
+    if (data.kind === "text" && typeof data.text === "string") {
+      if (data.truncated) {
+        const note = document.createElement("div");
+        note.className = "preview-notice";
+        note.textContent = t("previewTruncated");
+        bodyEl.appendChild(note);
+      }
+      const pre = document.createElement("pre");
+      pre.className = "preview-code";
+      pre.textContent = data.text;
+      bodyEl.appendChild(pre);
+      return;
+    }
+
+    const fb = document.createElement("div");
+    fb.className = "preview-fallback";
+    const msg = data.kind === "dir"
+      ? t("previewDir")
+      : (data.too_large ? t("previewTooLarge") : t("previewOther"));
+    fb.innerHTML = `<div>${escapeHtml(msg)}</div><div class="preview-path-code">${escapeHtml(data.resolved_path || rawPath)}</div>`;
+    bodyEl.appendChild(fb);
+  } catch (err) {
+    if (seq !== previewReqSeq) return;
+    bodyEl.innerHTML =
+      `<div class="preview-fallback">` +
+      `<div class="error-box">${escapeHtml(t("previewErrPrefix") + (err.message || err))}</div>` +
+      `<div class="preview-path-code">${escapeHtml(rawPath)}</div>` +
+      `</div>`;
+  }
+}
+
+async function handleLinkClick(rawHref, linkLabel = "", baseDir = "") {
+  const href = String(rawHref || "").trim();
+  if (!href || href.startsWith("#")) return;
+  if (/^(https?:|mailto:)/i.test(href)) {
+    try {
+      await app.openLink({ url: href });
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+    return;
+  }
+  openLocalFilePreview(href, linkLabel, baseDir);
+}
+
+function wireLinkDelegation(container, getBaseDir = null) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    const baseDir = getBaseDir ? (getBaseDir() || "") : "";
+    const a = e.target.closest("a[href]");
+    if (a) {
+      const rawHref = a.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#")) return;
+      e.preventDefault();
+      handleLinkClick(rawHref, a.textContent?.trim() || "", baseDir);
+      return;
+    }
+    const img = e.target.closest(".md-body img[src]");
+    if (img) {
+      const rawSrc = img.getAttribute("src") || "";
+      if (rawSrc && !/^(data:|blob:|https?:)/i.test(rawSrc)) {
+        e.preventDefault();
+        openLocalFilePreview(rawSrc, img.getAttribute("alt") || "", baseDir);
+      }
+    }
+  });
+}
+
 function autoResizeInput() {
   const inputEl = el("panel-input");
   inputEl.style.height = "38px";
@@ -1954,6 +2186,61 @@ function wireEvents() {
     if (!document.hidden) {
       if (standbyMode) syncStandbySeqOnVisible = true;
       pollState(true);
+    }
+  });
+
+  // Smart link & local file preview delegation (stream, consensus board, and recursive preview modal)
+  wireLinkDelegation(el("stream"));
+  wireLinkDelegation(el("board-preview"));
+  wireLinkDelegation(el("preview-body"), () => previewCurrent?.resolved_dir || "");
+
+  el("preview-close").addEventListener("click", closeFilePreview);
+  el("preview-overlay").addEventListener("click", (e) => {
+    if (e.target === el("preview-overlay")) closeFilePreview();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && el("preview-overlay").classList.contains("open")) {
+      closeFilePreview();
+    }
+  });
+
+  el("preview-open-ide").addEventListener("click", async () => {
+    if (!previewCurrent?.uri) return;
+    const ok = await openInAntigravityFileView(previewCurrent.uri);
+    if (ok) {
+      showRouteToast("codex", false, t("toastOpenedIde"));
+      closeFilePreview();
+      return;
+    }
+    if (previewCurrent.resolved_path) {
+      try {
+        await openFileWithSystem(previewCurrent.resolved_path);
+        showRouteToast("", false, t("toastOpenIdeFallback"));
+      } catch (err) {
+        flashStatus(err.message || "Error");
+      }
+    }
+  });
+
+  el("preview-open-sys").addEventListener("click", async () => {
+    if (!previewCurrent?.resolved_path) return;
+    try {
+      await openFileWithSystem(previewCurrent.resolved_path);
+      showRouteToast("", false, t("toastOpenedSys"));
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  el("preview-copy-path").addEventListener("click", async () => {
+    if (!previewCurrent?.resolved_path) return;
+    const btn = el("preview-copy-path");
+    try {
+      await navigator.clipboard.writeText(previewCurrent.resolved_path);
+      btn.textContent = t("copiedBtn");
+      setTimeout(() => { btn.textContent = t("previewCopyPath"); }, 1400);
+    } catch (_e) {
+      btn.textContent = t("copyFail");
     }
   });
 }

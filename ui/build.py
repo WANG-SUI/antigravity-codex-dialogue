@@ -39,7 +39,7 @@ def main() -> None:
         elif pair:
             mapping[pair] = pair
 
-    for req in ("App", "applyDocumentTheme", "applyHostStyleVariables"):
+    for req in ("App", "applyDocumentTheme", "applyHostStyleVariables", "McpUiOpenLinkResultSchema"):
         if req not in mapping:
             raise RuntimeError(f"Missing expected export '{req}' in app-with-deps.js")
 
@@ -47,7 +47,8 @@ def main() -> None:
         ext_apps_js[:m.start()]
         + f"\nwindow.McpExtApps = {{ App: {mapping['App']}, "
           f"applyDocumentTheme: {mapping['applyDocumentTheme']}, "
-          f"applyHostStyleVariables: {mapping['applyHostStyleVariables']} }};\n"
+          f"applyHostStyleVariables: {mapping['applyHostStyleVariables']}, "
+          f"McpUiOpenLinkResultSchema: {mapping['McpUiOpenLinkResultSchema']} }};\n"
     )
 
     html = f"""<!DOCTYPE html>
@@ -221,6 +222,22 @@ def main() -> None:
       <textarea id="panel-input" rows="1" placeholder="Message Codex… (Enter to send)"></textarea>
       <button id="send-btn" class="send-btn" type="button">Send</button>
     </footer>
+
+    <!-- Local File & Media Lightbox Preview Modal -->
+    <div id="preview-overlay" class="preview-overlay" role="dialog" aria-modal="true">
+      <div class="preview-modal">
+        <div class="preview-head">
+          <strong id="preview-title" class="preview-title">Preview</strong>
+          <span id="preview-meta" class="badge"></span>
+          <span class="spacer"></span>
+          <button id="preview-open-ide" class="mini-btn" type="button">Open in IDE</button>
+          <button id="preview-open-sys" class="mini-btn" type="button">Open App</button>
+          <button id="preview-copy-path" class="mini-btn" type="button">Copy Path</button>
+          <button id="preview-close" class="mini-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="preview-body" class="preview-body"></div>
+      </div>
+    </div>
   </div>
 
   <script>

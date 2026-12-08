@@ -927,6 +927,15 @@ html, body {
   text-align: left;
 }
 .md-body th { background: var(--bg-2); }
+.md-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.md-body a:hover {
+  opacity: 0.8;
+}
 .md-body .katex-display {
   overflow-x: auto;
   overflow-y: hidden;
@@ -983,6 +992,131 @@ html, body {
 }
 .send-btn:hover:not(:disabled) { opacity: 0.92; }
 .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ==================== FILE / MEDIA LIGHTBOX PREVIEW ==================== */
+.preview-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(2px);
+  display: none;
+  padding: 12px;
+}
+.preview-overlay.open {
+  display: flex;
+}
+.preview-modal {
+  width: 100%;
+  height: 100%;
+  max-width: 980px;
+  margin: auto;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+}
+.preview-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.preview-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px;
+  background: var(--bg);
+}
+.preview-media-wrap {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.preview-media-wrap.zoomed {
+  display: block;
+}
+.preview-img {
+  max-width: 100%;
+  max-height: calc(100vh - 96px);
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  cursor: zoom-in;
+}
+.preview-media-wrap.zoomed .preview-img {
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.preview-video {
+  max-width: 100%;
+  max-height: calc(100vh - 96px);
+  border-radius: 6px;
+  background: #000000;
+}
+.preview-code {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 12px;
+}
+.preview-notice {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--bg-2);
+  border: 1px dashed var(--border);
+  font-size: 11.5px;
+  color: var(--fg-2);
+}
+.preview-fallback {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  color: var(--fg-2);
+  padding: 20px;
+}
+.preview-path-code {
+  max-width: 100%;
+  word-break: break-all;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  background: var(--bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--fg);
+}
 
   </style>
 </head>
@@ -1146,6 +1280,22 @@ html, body {
       <textarea id="panel-input" rows="1" placeholder="Message Codex… (Enter to send)"></textarea>
       <button id="send-btn" class="send-btn" type="button">Send</button>
     </footer>
+
+    <!-- Local File & Media Lightbox Preview Modal -->
+    <div id="preview-overlay" class="preview-overlay" role="dialog" aria-modal="true">
+      <div class="preview-modal">
+        <div class="preview-head">
+          <strong id="preview-title" class="preview-title">Preview</strong>
+          <span id="preview-meta" class="badge"></span>
+          <span class="spacer"></span>
+          <button id="preview-open-ide" class="mini-btn" type="button">Open in IDE</button>
+          <button id="preview-open-sys" class="mini-btn" type="button">Open App</button>
+          <button id="preview-copy-path" class="mini-btn" type="button">Copy Path</button>
+          <button id="preview-close" class="mini-btn" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="preview-body" class="preview-body"></div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1222,14 +1372,14 @@ for compatibility with Zod schema generation. Both are functionally equivalent f
 - "model": Tool visible to and callable by the agent
 - "app": Tool callable by the app from this server only`)}),sP=l.object({mimeTypes:l.array(l.string()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')}),rc=l.object({method:l.literal("ui/message"),params:l.object({role:l.literal("user").describe('Message role, currently only "user" is supported.'),content:l.array(Kn).describe("Message content blocks (text, image, etc.).")})}),nc=l.object({method:l.literal("ui/notifications/sandbox-resource-ready"),params:l.object({html:l.string().describe("HTML content to load into the inner iframe."),sandbox:l.string().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:z$.optional().describe("CSP configuration from resource metadata."),permissions:P$.optional().describe("Sandbox permissions from resource metadata.")})}),K6=l.object({method:l.literal("ui/notifications/tool-result"),params:Yn.describe("Standard MCP tool execution result.")}),Y6=l.object({toolInfo:l.object({id:Xn.optional().describe("JSON-RPC id of the tools/call request."),tool:k$.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:ab.optional().describe("Current color theme preference."),styles:r_.optional().describe("Style configuration for theming the app."),displayMode:Qn.optional().describe("How the UI is currently displayed."),availableDisplayModes:l.array(Qn).optional().describe("Display modes the host supports."),containerDimensions:l.union([l.object({height:l.number().describe("Fixed container height in pixels.")}),l.object({maxHeight:l.union([l.number(),l.undefined()]).optional().describe("Maximum container height in pixels.")})]).and(l.union([l.object({width:l.number().describe("Fixed container width in pixels.")}),l.object({maxWidth:l.union([l.number(),l.undefined()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
 container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:l.string().optional().describe("User's language and region preference in BCP 47 format."),timeZone:l.string().optional().describe("User's timezone in IANA format."),userAgent:l.string().optional().describe("Host application identifier."),platform:l.union([l.literal("web"),l.literal("desktop"),l.literal("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:l.object({touch:l.boolean().optional().describe("Whether the device supports touch input."),hover:l.boolean().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:l.object({top:l.number().describe("Top safe area inset in pixels."),right:l.number().describe("Right safe area inset in pixels."),bottom:l.number().describe("Bottom safe area inset in pixels."),left:l.number().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels.")}).passthrough(),Q6=l.object({method:l.literal("ui/notifications/host-context-changed"),params:Y6.describe("Partial context update containing only changed fields.")}),ic=l.object({method:l.literal("ui/update-model-context"),params:l.object({content:l.array(Kn).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:l.record(l.string(),l.unknown().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),vc=l.object({method:l.literal("ui/initialize"),params:l.object({appInfo:Pi.describe("App identification (name and version)."),appCapabilities:i_.describe("Features and capabilities this app provides."),protocolVersion:l.string().describe("Protocol version this app supports.")})}),B6=l.object({protocolVersion:l.string().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:Pi.describe("Host application identification and version."),hostCapabilities:n_.describe("Features and capabilities provided by the host."),hostContext:Y6.describe("Rich context about the host environment.")}).passthrough();function $c(){let r=document.documentElement.getAttribute("data-theme");if(r==="dark"||r==="light")return r;return document.documentElement.classList.contains("dark")?"dark":"light"}function uc(r){let i=document.documentElement;i.setAttribute("data-theme",r),i.style.colorScheme=r}function tc(r,i=document.documentElement){for(let[$,u]of Object.entries(r))if(u!==void 0)i.style.setProperty($,u)}function gc(r){if(document.getElementById("__mcp-host-fonts"))return;let $=document.createElement("style");$.id="__mcp-host-fonts",$.textContent=r,document.head.appendChild($)}var YS="ui/resourceUri",QS="text/html;profile=mcp-app";class oc extends P6{_appInfo;_capabilities;options;_hostCapabilities;_hostInfo;_hostContext;constructor(r,i={},$={autoResize:!0}){super($);this._appInfo=r;this._capabilities=i;this.options=$;this.setRequestHandler(Gn,(u)=>{return console.log("Received ping:",u.params),{}}),this.onhostcontextchanged=()=>{}}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}set ontoolinput(r){this.setNotificationHandler(j6,(i)=>r(i.params))}set ontoolinputpartial(r){this.setNotificationHandler(W6,(i)=>r(i.params))}set ontoolresult(r){this.setNotificationHandler(K6,(i)=>r(i.params))}set ontoolcancelled(r){this.setNotificationHandler(X6,(i)=>r(i.params))}set onhostcontextchanged(r){this.setNotificationHandler(Q6,(i)=>{this._hostContext={...this._hostContext,...i.params},r(i.params)})}set onteardown(r){this.setRequestHandler(G6,(i,$)=>r(i.params,$))}set oncalltool(r){this.setRequestHandler(k6,(i,$)=>r(i.params,$))}set onlisttools(r){this.setRequestHandler(N6,(i,$)=>r(i.params,$))}assertCapabilityForMethod(r){}assertRequestHandlerCapability(r){switch(r){case"tools/call":case"tools/list":if(!this._capabilities.tools)throw Error(`Client does not support tool capability (required for ${r})`);return;case"ping":case"ui/resource-teardown":return;default:throw Error(`No handler for method ${r} registered`)}}assertNotificationCapability(r){}assertTaskCapability(r){throw Error("Tasks are not supported in MCP Apps")}assertTaskHandlerCapability(r){throw Error("Task handlers are not supported in MCP Apps")}async callServerTool(r,i){return await this.request({method:"tools/call",params:r},Yn,i)}sendMessage(r,i){return this.request({method:"ui/message",params:r},A6,i)}sendLog(r){return this.notification({method:"notifications/message",params:r})}updateModelContext(r,i){return this.request({method:"ui/update-model-context",params:r},o$,i)}openLink(r,i){return this.request({method:"ui/open-link",params:r},L6,i)}sendOpenLink=this.openLink;requestDisplayMode(r,i){return this.request({method:"ui/request-display-mode",params:r},V6,i)}sendSizeChanged(r){return this.notification({method:"ui/notifications/size-changed",params:r})}setupSizeChangedNotifications(){let r=!1,i=0,$=0,u=()=>{if(r)return;r=!0,requestAnimationFrame(()=>{r=!1;let v=document.documentElement,t=v.style.width,g=v.style.height;v.style.width="fit-content",v.style.height="fit-content";let b=v.getBoundingClientRect();v.style.width=t,v.style.height=g;let o=window.innerWidth-v.clientWidth,_=Math.ceil(b.width+o),w=Math.ceil(b.height);if(_!==i||w!==$)i=_,$=w,this.sendSizeChanged({width:_,height:w})})};u();let n=new ResizeObserver(u);return n.observe(document.documentElement),n.observe(document.body),()=>n.disconnect()}async connect(r=new O$(window.parent,window.parent),i){await super.connect(r);try{let $=await this.request({method:"ui/initialize",params:{appCapabilities:this._capabilities,appInfo:this._appInfo,protocolVersion:S6}},B6,i);if($===void 0)throw Error(`Server sent invalid initialize result: ${$}`);if(this._hostCapabilities=$.hostCapabilities,this._hostInfo=$.hostInfo,this._hostContext=$.hostContext,await this.notification({method:"ui/notifications/initialized"}),this.options?.autoResize)this.setupSizeChangedNotifications()}catch($){throw this.close(),$}}}
-window.McpExtApps = { App: oc, applyDocumentTheme: uc, applyHostStyleVariables: tc };
+window.McpExtApps = { App: oc, applyDocumentTheme: uc, applyHostStyleVariables: tc, McpUiOpenLinkResultSchema: L6 };
 
   </script>
   <script type="module">
 /* Antigravity Codex Dialogue aux_pane MCP App controller (compact UI + fixed viewport + EN/ZH i18n + cached KaTeX streaming) */
 /* Expects globals: marked, katex, and McpExtApps ({ App, applyDocumentTheme, applyHostStyleVariables }) */
 
-const { App, applyDocumentTheme, applyHostStyleVariables } = window.McpExtApps;
+const { App, applyDocumentTheme, applyHostStyleVariables, McpUiOpenLinkResultSchema } = window.McpExtApps;
 
 // Disable autoResize for full-height aux_pane so host never distorts viewport height or scrolls past composer
 const app = new App({ name: "codex-dialogue", version: "0.4.0" }, {}, { autoResize: false });
@@ -1370,6 +1520,21 @@ const I18N = {
     quotaShort: (r5) => `5h ${r5}%`,
     quotaFull: (r5, rwk) => (rwk !== null ? `Quota 5h: ${r5}% · Wk: ${rwk}%` : `Quota 5h: ${r5}%`),
     toolErr: (n) => `Tool call failed: ${n}`,
+    previewOpenIde: "Open in IDE",
+    previewOpenIdeTip: "Open this file in a native Antigravity side-pane tab",
+    previewOpenSys: "Open App",
+    previewOpenSysTip: "Open with your OS default application (e.g. Preview, QuickTime)",
+    previewCopyPath: "Copy Path",
+    previewLoading: "Loading file preview…",
+    previewTruncated: "Preview truncated at 512 KB — click 'Open in IDE' to view the full file.",
+    previewTooLarge: "File is too large for inline preview — open it directly in IDE or your system app.",
+    previewOther: "This file type cannot be previewed inline — open it in IDE or your system app.",
+    previewDir: "This link points to a folder — click 'Open App' to view it in your file manager.",
+    previewErrPrefix: "Cannot open preview: ",
+    previewZoomHint: "Click image to zoom in / out",
+    toastOpenedIde: "✓ Opened in Antigravity tab",
+    toastOpenedSys: "✓ Opened with system app",
+    toastOpenIdeFallback: "Opened with system app (file outside workspace)",
   },
   zh: {
     docTitle: "Codex 对话",
@@ -1506,6 +1671,21 @@ const I18N = {
     quotaShort: (r5) => `5h ${r5}%`,
     quotaFull: (r5, rwk) => (rwk !== null ? `额度 5h: ${r5}% · 周: ${rwk}%` : `额度 5h: ${r5}%`),
     toolErr: (n) => `工具调用失败: ${n}`,
+    previewOpenIde: "在 IDE 打开",
+    previewOpenIdeTip: "在 Antigravity 原生标签页中打开该文件",
+    previewOpenSys: "系统打开",
+    previewOpenSysTip: "使用系统默认应用打开（如预览、QuickTime 等）",
+    previewCopyPath: "复制路径",
+    previewLoading: "正在加载文件预览…",
+    previewTruncated: "预览已截断至 512 KB — 点击上方「在 IDE 打开」查看完整文件。",
+    previewTooLarge: "文件体积较大，不支持内联预览 — 请点击上方「在 IDE 打开」或「系统打开」直接查看。",
+    previewOther: "此文件格式不支持内联预览 — 请点击上方「在 IDE 打开」或「系统打开」查看。",
+    previewDir: "这是一个目录 — 点击上方「系统打开」在访达 / 文件管理器中查看。",
+    previewErrPrefix: "无法打开预览：",
+    previewZoomHint: "点击图片可放大 / 还原",
+    toastOpenedIde: "✓ 已在 Antigravity 标签页打开",
+    toastOpenedSys: "✓ 已使用系统应用打开",
+    toastOpenIdeFallback: "文件不在当前工作区，已改用系统应用打开",
   },
 };
 
@@ -1556,6 +1736,8 @@ let liveCardMounted = false;
 let loadedBoardRev = -1;
 let loadedBoardConvId = null;
 let boardEditMode = false;
+let previewCurrent = null;
+let previewReqSeq = 0;
 
 const el = (id) => document.getElementById(id);
 const t = (key, ...args) => {
@@ -1873,6 +2055,13 @@ function applyStaticTranslations() {
   el("panel-input").placeholder = t("composerPlaceholder");
   el("send-btn").textContent = t("sendBtn");
   el("scroll-bottom-btn").textContent = t("scrollBottom");
+
+  // Preview Lightbox buttons
+  el("preview-open-ide").textContent = t("previewOpenIde");
+  el("preview-open-ide").title = t("previewOpenIdeTip");
+  el("preview-open-sys").textContent = t("previewOpenSys");
+  el("preview-open-sys").title = t("previewOpenSysTip");
+  el("preview-copy-path").textContent = t("previewCopyPath");
 
   renderModelOptions();
   renderQuotaDisplay();
@@ -2802,6 +2991,199 @@ async function loadMeta() {
   }
 }
 
+function fmtBytes(n) {
+  if (!n || n <= 0) return "";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function closeFilePreview() {
+  previewReqSeq++;
+  previewCurrent = null;
+  el("preview-overlay").classList.remove("open");
+  el("preview-body").innerHTML = "";
+}
+
+async function openInAntigravityFileView(uri) {
+  if (!uri || !McpUiOpenLinkResultSchema) return false;
+  try {
+    const res = await app.request(
+      {
+        method: "com.google.antigravity/toggle-aux-pane",
+        params: { tabType: "fileView", uri },
+      },
+      McpUiOpenLinkResultSchema,
+    );
+    return !res?.isError;
+  } catch (_e) {
+    return false;
+  }
+}
+
+async function openFileWithSystem(path) {
+  await callTool("codex_dialogue_open_path", {
+    ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+    path,
+  });
+}
+
+async function openLocalFilePreview(rawPath, linkLabel = "", baseDir = "") {
+  const seq = ++previewReqSeq;
+  previewCurrent = { resolved_path: rawPath, uri: "" };
+
+  const overlay = el("preview-overlay");
+  const titleEl = el("preview-title");
+  const metaEl = el("preview-meta");
+  const bodyEl = el("preview-body");
+  const ideBtn = el("preview-open-ide");
+  const sysBtn = el("preview-open-sys");
+  const copyBtn = el("preview-copy-path");
+
+  titleEl.textContent = linkLabel || baseName(rawPath) || rawPath;
+  titleEl.title = rawPath;
+  metaEl.style.display = "none";
+  ideBtn.disabled = true;
+  sysBtn.disabled = true;
+  copyBtn.disabled = true;
+  bodyEl.innerHTML = `<div class="preview-fallback">${escapeHtml(t("previewLoading"))}</div>`;
+  overlay.classList.add("open");
+
+  try {
+    const data = await callTool("codex_dialogue_preview_file", {
+      ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      path: rawPath,
+      ...(baseDir ? { base_dir: baseDir } : {}),
+    });
+    if (seq !== previewReqSeq) return;
+    previewCurrent = data;
+
+    titleEl.textContent = data.filename || linkLabel || baseName(rawPath);
+    titleEl.title = data.resolved_path || rawPath;
+    const extTag = (data.filename || "").includes(".") ? data.filename.split(".").pop().toUpperCase() : (data.kind || "").toUpperCase();
+    const sizeStr = fmtBytes(data.size_bytes);
+    const metaText = [extTag, sizeStr].filter(Boolean).join(" · ");
+    if (metaText) {
+      metaEl.textContent = metaText;
+      metaEl.style.display = "inline-block";
+    }
+    ideBtn.disabled = !data.uri || data.kind === "dir";
+    sysBtn.disabled = !data.resolved_path;
+    copyBtn.disabled = !data.resolved_path;
+
+    bodyEl.innerHTML = "";
+    if (data.kind === "image" && data.data_url) {
+      const wrap = document.createElement("div");
+      wrap.className = "preview-media-wrap";
+      const img = document.createElement("img");
+      img.className = "preview-img";
+      img.src = data.data_url;
+      img.alt = data.filename || "";
+      img.title = t("previewZoomHint");
+      img.addEventListener("click", () => wrap.classList.toggle("zoomed"));
+      wrap.appendChild(img);
+      bodyEl.appendChild(wrap);
+      return;
+    }
+
+    if (data.kind === "video" && data.data_url) {
+      const wrap = document.createElement("div");
+      wrap.className = "preview-media-wrap";
+      const vid = document.createElement("video");
+      vid.className = "preview-video";
+      vid.src = data.data_url;
+      vid.controls = true;
+      vid.autoplay = true;
+      vid.loop = true;
+      vid.muted = true;
+      vid.playsInline = true;
+      wrap.appendChild(vid);
+      bodyEl.appendChild(wrap);
+      return;
+    }
+
+    if (data.kind === "markdown" && typeof data.text === "string") {
+      if (data.truncated) {
+        const note = document.createElement("div");
+        note.className = "preview-notice";
+        note.textContent = t("previewTruncated");
+        bodyEl.appendChild(note);
+      }
+      const md = document.createElement("div");
+      md.className = "md-body";
+      md.innerHTML = renderMarkdownWithLatex(data.text);
+      bodyEl.appendChild(md);
+      return;
+    }
+
+    if (data.kind === "text" && typeof data.text === "string") {
+      if (data.truncated) {
+        const note = document.createElement("div");
+        note.className = "preview-notice";
+        note.textContent = t("previewTruncated");
+        bodyEl.appendChild(note);
+      }
+      const pre = document.createElement("pre");
+      pre.className = "preview-code";
+      pre.textContent = data.text;
+      bodyEl.appendChild(pre);
+      return;
+    }
+
+    const fb = document.createElement("div");
+    fb.className = "preview-fallback";
+    const msg = data.kind === "dir"
+      ? t("previewDir")
+      : (data.too_large ? t("previewTooLarge") : t("previewOther"));
+    fb.innerHTML = `<div>${escapeHtml(msg)}</div><div class="preview-path-code">${escapeHtml(data.resolved_path || rawPath)}</div>`;
+    bodyEl.appendChild(fb);
+  } catch (err) {
+    if (seq !== previewReqSeq) return;
+    bodyEl.innerHTML =
+      `<div class="preview-fallback">` +
+      `<div class="error-box">${escapeHtml(t("previewErrPrefix") + (err.message || err))}</div>` +
+      `<div class="preview-path-code">${escapeHtml(rawPath)}</div>` +
+      `</div>`;
+  }
+}
+
+async function handleLinkClick(rawHref, linkLabel = "", baseDir = "") {
+  const href = String(rawHref || "").trim();
+  if (!href || href.startsWith("#")) return;
+  if (/^(https?:|mailto:)/i.test(href)) {
+    try {
+      await app.openLink({ url: href });
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+    return;
+  }
+  openLocalFilePreview(href, linkLabel, baseDir);
+}
+
+function wireLinkDelegation(container, getBaseDir = null) {
+  if (!container) return;
+  container.addEventListener("click", (e) => {
+    const baseDir = getBaseDir ? (getBaseDir() || "") : "";
+    const a = e.target.closest("a[href]");
+    if (a) {
+      const rawHref = a.getAttribute("href");
+      if (!rawHref || rawHref.startsWith("#")) return;
+      e.preventDefault();
+      handleLinkClick(rawHref, a.textContent?.trim() || "", baseDir);
+      return;
+    }
+    const img = e.target.closest(".md-body img[src]");
+    if (img) {
+      const rawSrc = img.getAttribute("src") || "";
+      if (rawSrc && !/^(data:|blob:|https?:)/i.test(rawSrc)) {
+        e.preventDefault();
+        openLocalFilePreview(rawSrc, img.getAttribute("alt") || "", baseDir);
+      }
+    }
+  });
+}
+
 function autoResizeInput() {
   const inputEl = el("panel-input");
   inputEl.style.height = "38px";
@@ -3182,6 +3564,61 @@ function wireEvents() {
     if (!document.hidden) {
       if (standbyMode) syncStandbySeqOnVisible = true;
       pollState(true);
+    }
+  });
+
+  // Smart link & local file preview delegation (stream, consensus board, and recursive preview modal)
+  wireLinkDelegation(el("stream"));
+  wireLinkDelegation(el("board-preview"));
+  wireLinkDelegation(el("preview-body"), () => previewCurrent?.resolved_dir || "");
+
+  el("preview-close").addEventListener("click", closeFilePreview);
+  el("preview-overlay").addEventListener("click", (e) => {
+    if (e.target === el("preview-overlay")) closeFilePreview();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && el("preview-overlay").classList.contains("open")) {
+      closeFilePreview();
+    }
+  });
+
+  el("preview-open-ide").addEventListener("click", async () => {
+    if (!previewCurrent?.uri) return;
+    const ok = await openInAntigravityFileView(previewCurrent.uri);
+    if (ok) {
+      showRouteToast("codex", false, t("toastOpenedIde"));
+      closeFilePreview();
+      return;
+    }
+    if (previewCurrent.resolved_path) {
+      try {
+        await openFileWithSystem(previewCurrent.resolved_path);
+        showRouteToast("", false, t("toastOpenIdeFallback"));
+      } catch (err) {
+        flashStatus(err.message || "Error");
+      }
+    }
+  });
+
+  el("preview-open-sys").addEventListener("click", async () => {
+    if (!previewCurrent?.resolved_path) return;
+    try {
+      await openFileWithSystem(previewCurrent.resolved_path);
+      showRouteToast("", false, t("toastOpenedSys"));
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  el("preview-copy-path").addEventListener("click", async () => {
+    if (!previewCurrent?.resolved_path) return;
+    const btn = el("preview-copy-path");
+    try {
+      await navigator.clipboard.writeText(previewCurrent.resolved_path);
+      btn.textContent = t("copiedBtn");
+      setTimeout(() => { btn.textContent = t("previewCopyPath"); }, 1400);
+    } catch (_e) {
+      btn.textContent = t("copyFail");
     }
   });
 }

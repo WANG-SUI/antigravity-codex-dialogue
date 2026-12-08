@@ -9,17 +9,21 @@ native automatic compaction notifications, and official quota RPCs.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import os
 from pathlib import Path
 import re
 import secrets
+import subprocess
 import sys
 import threading
 import time
 from typing import Any, Optional
+from urllib.parse import unquote, urlparse
 
 PLUGIN_ROOT = Path(__file__).resolve().parent
 VENDOR_DIR = PLUGIN_ROOT / "vendor" / "antigravity-codex-mcp"
@@ -1029,6 +1033,170 @@ class DialogueManager:
                 "queued_count": len(sess.get("manual_sync_to_gemini_ids") or []),
             }
 
+    def _resolve_local_path(self, conv_id: Optional[str], raw_path: str, base_dir: Optional[str] = None) -> tuple[Path, str]:
+        """Resolve a local path or file:// URI relative to base_dir or the active session's working directory."""
+        s = (raw_path or "").strip()
+        if not s:
+            raise ValueError("Empty file path.")
+        fragment = ""
+        if "#" in s:
+            s, fragment = s.split("#", 1)
+        if s.lower().startswith("file://"):
+            parsed = urlparse(s)
+            path_str = unquote(parsed.path or "")
+            if os.name == "nt" and len(path_str) >= 3 and path_str[0] == "/" and path_str[2] == ":":
+                path_str = path_str[1:]
+        else:
+            path_str = unquote(s)
+
+        base_cwd = ""
+        cid = conv_id or self._active_conv_id
+        with self._lock:
+            sess = self._sessions.get(cid) if cid else None
+            if sess:
+                base_cwd = (sess.get("codex_cwd") or sess.get("cwd") or "").strip()
+
+        def _make_path(candidate: str) -> Path:
+            p = Path(candidate).expanduser()
+            if p.is_absolute():
+                return p.resolve()
+            if base_dir:
+                from_base = (Path(base_dir).expanduser() / p).resolve()
+                if from_base.exists():
+                    return from_base
+            return (Path(base_cwd or os.getcwd()).expanduser() / p).resolve()
+
+        resolved = _make_path(path_str)
+        # Support `path/to/file.py:42` or `path/to/file.py:42:10` line suffixes
+        if not resolved.exists():
+            m = re.match(r"^(.+?):(\d+)(?::\d+)?$", path_str)
+            if m:
+                alt = _make_path(m.group(1))
+                if alt.exists():
+                    resolved = alt
+                    if not fragment:
+                        fragment = f"L{m.group(2)}"
+        return resolved, fragment
+
+    def preview_local_file(self, conv_id: Optional[str], raw_path: str, base_dir: Optional[str] = None) -> dict[str, Any]:
+        """Read a local image/video/markdown/text file for safe in-panel Lightbox preview."""
+        resolved, fragment = self._resolve_local_path(conv_id, raw_path, base_dir=base_dir)
+        if not resolved.exists():
+            raise FileNotFoundError(f"File not found: {resolved}")
+
+        uri = resolved.as_uri()
+        if resolved.is_dir():
+            return {
+                "kind": "dir",
+                "resolved_path": str(resolved),
+                "uri": uri,
+                "filename": resolved.name or str(resolved),
+                "fragment": fragment,
+                "size_bytes": 0,
+                "mime": "inode/directory",
+            }
+
+        size_bytes = resolved.stat().st_size
+        ext = resolved.suffix.lower()
+        mime_overrides = {
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".gif": "image/gif",
+            ".webp": "image/webp",
+            ".svg": "image/svg+xml",
+            ".bmp": "image/bmp",
+            ".ico": "image/x-icon",
+            ".avif": "image/avif",
+            ".mp4": "video/mp4",
+            ".m4v": "video/mp4",
+            ".webm": "video/webm",
+            ".mov": "video/quicktime",
+            ".ogv": "video/ogg",
+            ".md": "text/markdown",
+            ".markdown": "text/markdown",
+            ".mdx": "text/markdown",
+        }
+        mime = mime_overrides.get(ext) or mimetypes.guess_type(str(resolved))[0] or "application/octet-stream"
+
+        image_exts = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".bmp", ".ico", ".avif"}
+        video_exts = {".mp4", ".m4v", ".webm", ".mov", ".ogv"}
+        md_exts = {".md", ".markdown", ".mdx"}
+        text_exts = {
+            ".txt", ".log", ".json", ".jsonl", ".yaml", ".yml", ".toml", ".csv", ".tsv",
+            ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".css", ".scss", ".html", ".htm",
+            ".xml", ".sh", ".bash", ".zsh", ".tex", ".bib", ".r", ".jl", ".c", ".cc", ".cpp",
+            ".h", ".hpp", ".rs", ".go", ".java", ".sql", ".ini", ".cfg", ".conf", ".diff", ".patch",
+        }
+
+        base_info: dict[str, Any] = {
+            "resolved_path": str(resolved),
+            "resolved_dir": str(resolved.parent),
+            "uri": uri,
+            "filename": resolved.name,
+            "fragment": fragment,
+            "size_bytes": size_bytes,
+            "mime": mime,
+        }
+
+        if ext in image_exts:
+            max_bytes = 12 * 1024 * 1024
+            if size_bytes > max_bytes:
+                return {**base_info, "kind": "image", "too_large": True}
+            b64 = base64.b64encode(resolved.read_bytes()).decode("ascii")
+            return {**base_info, "kind": "image", "data_url": f"data:{mime};base64,{b64}"}
+
+        if ext in video_exts:
+            max_bytes = 15 * 1024 * 1024
+            if size_bytes > max_bytes:
+                return {**base_info, "kind": "video", "too_large": True}
+            b64 = base64.b64encode(resolved.read_bytes()).decode("ascii")
+            return {**base_info, "kind": "video", "data_url": f"data:{mime};base64,{b64}"}
+
+        if ext in md_exts or ext in text_exts:
+            max_bytes = 512 * 1024
+            with resolved.open("rb") as fh:
+                raw_bytes = fh.read(max_bytes + 1)
+            truncated = len(raw_bytes) > max_bytes
+            text = raw_bytes[:max_bytes].decode("utf-8", errors="replace")
+            return {
+                **base_info,
+                "kind": "markdown" if ext in md_exts else "text",
+                "text": text,
+                "truncated": truncated,
+            }
+
+        # Fallback probe for extensionless/custom text files up to 128 KiB
+        if size_bytes <= 128 * 1024:
+            raw_bytes = resolved.read_bytes()
+            if b"\x00" not in raw_bytes[:4096]:
+                return {
+                    **base_info,
+                    "kind": "text",
+                    "text": raw_bytes.decode("utf-8", errors="replace"),
+                    "truncated": False,
+                }
+
+        return {**base_info, "kind": "other"}
+
+    def open_local_path(self, conv_id: Optional[str], raw_path: str, reveal: bool = False) -> dict[str, Any]:
+        """Open a local file or folder with the operating system's default viewer."""
+        resolved, _ = self._resolve_local_path(conv_id, raw_path)
+        if not resolved.exists():
+            raise FileNotFoundError(f"File not found: {resolved}")
+        if sys.platform == "darwin":
+            cmd = ["open", "-R", str(resolved)] if reveal else ["open", str(resolved)]
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif sys.platform == "win32":
+            if reveal:
+                subprocess.Popen(["explorer", f"/select,{resolved}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                os.startfile(str(resolved))  # type: ignore[attr-defined]
+        else:
+            target = str(resolved.parent if reveal else resolved)
+            subprocess.Popen(["xdg-open", target], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"opened": True, "resolved_path": str(resolved), "uri": resolved.as_uri()}
+
     def get_or_update_board(self, conv_id: Optional[str], board_text: Optional[str] = None) -> dict[str, Any]:
         cid = conv_id or self._active_conv_id or "default"
         with self._lock:
@@ -1687,6 +1855,36 @@ TOOLS = [
         },
         "_meta": {"ui": {"visibility": ["app"]}},
     },
+    {
+        "name": "codex_dialogue_preview_file",
+        "description": "App-only: 解析并读取本地图像、动图/视频或 Markdown/文本报告，用于侧栏内置预览弹窗。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {"type": "string"},
+                "path": {"type": "string", "minLength": 1},
+                "base_dir": {"type": "string"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
+        "name": "codex_dialogue_open_path",
+        "description": "App-only: 使用本机操作系统默认应用打开或定位指定本地文件/目录。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {"type": "string"},
+                "path": {"type": "string", "minLength": 1},
+                "reveal": {"type": "boolean"},
+            },
+            "required": ["path"],
+            "additionalProperties": False,
+        },
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
 ]
 
 
@@ -1869,6 +2067,24 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
 
                 if name == "codex_dialogue_meta":
                     res = manager.get_models_and_quota()
+                    send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
+                    return
+
+                if name == "codex_dialogue_preview_file":
+                    res = manager.preview_local_file(
+                        args.get("conversation_id"),
+                        args.get("path") or "",
+                        base_dir=args.get("base_dir"),
+                    )
+                    send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
+                    return
+
+                if name == "codex_dialogue_open_path":
+                    res = manager.open_local_path(
+                        args.get("conversation_id"),
+                        args.get("path") or "",
+                        bool(args.get("reveal")),
+                    )
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
                     return
 
