@@ -631,6 +631,11 @@ html, body {
   border-radius: 12px 12px 2px 12px;
   padding: 8px 12px;
 }
+.turn-user.editing {
+  width: min(94%, 560px);
+  max-width: 96%;
+  border-color: var(--accent);
+}
 .turn-user-meta {
   font-size: 11px;
   color: var(--fg-2);
@@ -643,6 +648,62 @@ html, body {
 .turn-user-body {
   white-space: pre-wrap;
   word-break: break-word;
+}
+.turn-edit-btn {
+  display: none;
+  margin-left: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--fg-2);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  cursor: pointer;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.turn-user.can-edit:not(.editing) .turn-edit-btn {
+  display: inline-flex;
+}
+.turn-edit-btn:hover {
+  background: var(--bg-3);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.edit-bubble-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.edit-bubble-input {
+  width: 100%;
+  min-height: 68px;
+  max-height: 240px;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+}
+.edit-bubble-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.edit-bubble-hint {
+  font-size: 10.5px;
+  color: var(--fg-3);
+  margin-right: auto;
 }
 
 .turn-codex {

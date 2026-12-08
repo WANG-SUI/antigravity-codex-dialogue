@@ -472,6 +472,11 @@ class DialogueManager:
                         sess["thread_id"] = tid
                     if turn_id:
                         sess["active_turn_id"] = turn_id
+                        if 0 <= user_turn_idx < len(sess["turns"]):
+                            if sess["turns"][user_turn_idx].get("role") == "user":
+                                sess["turns"][user_turn_idx]["codex_turn_id"] = turn_id
+                            elif user_turn_idx + 1 < len(sess["turns"]) and sess["turns"][user_turn_idx + 1].get("role") == "user":
+                                sess["turns"][user_turn_idx + 1]["codex_turn_id"] = turn_id
                         if not turn_accepted["done"]:
                             turn_accepted["done"] = True
                             if selected_g_ids:
@@ -909,6 +914,76 @@ class DialogueManager:
         if not started:
             raise RuntimeError(reason)
         return {"started": True, "conversation_id": cid}
+
+    def edit_last_turn(
+        self,
+        conv_id: Optional[str],
+        new_text: str,
+    ) -> dict[str, Any]:
+        """Revert the latest Codex user+assistant turn and resend with edited prompt text."""
+        cid = conv_id or self._active_conv_id or "default"
+        raw = (new_text or "").strip()
+        if not raw:
+            raise ValueError("Edited message cannot be empty.")
+
+        _, _, body, _, parsed_sync = parse_routing_input(raw)
+        if not body:
+            body = raw
+
+        conv_lock = self._get_conv_lock(cid)
+        with conv_lock:
+            with self._lock:
+                sess = self._sessions.get(cid)
+                if not sess:
+                    raise ValueError("Session not found.")
+                if sess.get("status") == "running":
+                    raise RuntimeError("Codex is still running. Stop it before editing the last message.")
+                turns = sess.get("turns") or []
+                last_user_idx = -1
+                for i in range(len(turns) - 1, -1, -1):
+                    if turns[i].get("role") == "user":
+                        last_user_idx = i
+                        break
+                if last_user_idx < 0:
+                    raise ValueError("No user message to edit in this session.")
+                last_user_turn = turns[last_user_idx]
+                saved_turn_id = last_user_turn.get("codex_turn_id")
+                tid = sess.get("thread_id")
+                had_codex_reply = any(t.get("role") == "codex" for t in turns[last_user_idx + 1:])
+                tpath = sess.get("transcript_path") or ""
+                cwd_val = sess.get("cwd") or ""
+
+            revert_method = "none"
+            new_tid = tid
+            if tid and (had_codex_reply or saved_turn_id):
+                rev = self.client.revert_last_turn(tid, before_turn_id=saved_turn_id)
+                revert_method = rev.get("method") or "thread/revert"
+                new_tid = rev.get("thread_id")
+
+            with self._lock:
+                sess = self._sessions[cid]
+                cut_idx = last_user_idx
+                if cut_idx > 0 and sess["turns"][cut_idx - 1].get("role") == "gemini_sync":
+                    cut_idx -= 1
+                sess["turns"] = sess["turns"][:cut_idx]
+                sess["turns_epoch"] = int(sess.get("turns_epoch", 1)) + 1
+                sess["thread_id"] = new_tid
+                if new_tid is None:
+                    sess["codex_seen_board_rev"] = 0
+                sess["updated_at"] = time.time()
+                self._save_session_locked(sess)
+
+        started, reason = self._start_codex_turn_async(
+            cid,
+            body,
+            cwd=cwd_val,
+            transcript_path=tpath,
+            source="panel",
+            force_sync=parsed_sync,
+        )
+        if not started:
+            raise RuntimeError(reason)
+        return {"started": True, "conversation_id": cid, "revert_method": revert_method}
 
     def cancel_turn(self, conv_id: Optional[str]) -> dict[str, Any]:
         cid = conv_id or self._active_conv_id or "default"
@@ -1511,6 +1586,20 @@ TOOLS = [
         "_meta": {"ui": {"visibility": ["app"]}},
     },
     {
+        "name": "codex_dialogue_edit_last",
+        "description": "App-only: 回退上一轮 Codex 提问与回答，并用修改后的文本重新发送（基于官方 thread/revert 或 thread/fork）。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {"type": "string"},
+                "text": {"type": "string", "minLength": 1},
+            },
+            "required": ["text"],
+            "additionalProperties": False,
+        },
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
+    {
         "name": "codex_dialogue_cancel",
         "description": "App-only: 中断当前正在运行中的 Codex 回复。",
         "inputSchema": {
@@ -1719,6 +1808,14 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         args.get("sandbox"),
                         bool(args.get("force_sync")),
                         bool(args.get("new_session")),
+                    )
+                    send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
+                    return
+
+                if name == "codex_dialogue_edit_last":
+                    res = manager.edit_last_turn(
+                        args.get("conversation_id"),
+                        args.get("text") or "",
                     )
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
                     return

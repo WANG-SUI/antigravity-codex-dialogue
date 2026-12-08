@@ -935,6 +935,83 @@ class CodexAppServerClient:
             return f"Cancellation not confirmed: {exc}"
         return None
 
+    def revert_last_turn(self, thread_id: str, before_turn_id: str | None = None) -> dict[str, Any]:
+        """Revert a Codex thread to before its latest turn using official thread/revert (with thread/fork fallback)."""
+        self.ensure_started()
+        turns: list[dict[str, Any]] = []
+        try:
+            tlist = self._request("thread/turns/list", {"threadId": thread_id, "limit": 6}, timeout_sec=15.0)
+            raw_turns = tlist.get("turns") or tlist.get("data") or []
+            if isinstance(raw_turns, list):
+                turns = [t for t in raw_turns if isinstance(t, dict)]
+        except Exception:
+            turns = []
+
+        target_tid = before_turn_id
+        prev_tid: str | None = None
+        if turns:
+            if not target_tid:
+                target_tid = turns[0].get("id")
+                prev_tid = turns[1].get("id") if len(turns) >= 2 else None
+            else:
+                for idx, item in enumerate(turns):
+                    if item.get("id") == target_tid:
+                        if idx + 1 < len(turns):
+                            prev_tid = turns[idx + 1].get("id")
+                        break
+                if prev_tid is None and len(turns) >= 2 and turns[0].get("id") == target_tid:
+                    prev_tid = turns[1].get("id")
+
+        if not target_tid:
+            raise RuntimeError("Could not determine the latest Codex turn ID to revert.")
+
+        revert_err: Exception | None = None
+        try:
+            self._request(
+                "thread/revert",
+                {"threadId": thread_id, "beforeTurnId": target_tid},
+                timeout_sec=15.0,
+            )
+            with self._state_lock:
+                self._threads.pop(thread_id, None)
+            return {
+                "reverted": True,
+                "method": "thread/revert",
+                "thread_id": thread_id,
+                "reverted_turn_id": target_tid,
+            }
+        except Exception as exc:
+            revert_err = exc
+
+        if prev_tid:
+            forked = self._request(
+                "thread/fork",
+                {"threadId": thread_id, "lastTurnId": prev_tid, "excludeTurns": True},
+                timeout_sec=15.0,
+            )
+            forked_tid = (forked.get("thread") or {}).get("id") or forked.get("threadId")
+            if forked_tid:
+                return {
+                    "reverted": True,
+                    "method": "thread/fork",
+                    "thread_id": forked_tid,
+                    "reverted_turn_id": target_tid,
+                }
+
+        if len(turns) == 1:
+            try:
+                self.manage_threads("close", thread_id=thread_id)
+            except Exception:
+                pass
+            return {
+                "reverted": True,
+                "method": "reset_first_turn",
+                "thread_id": None,
+                "reverted_turn_id": target_tid,
+            }
+
+        raise RuntimeError(f"Failed to revert last Codex turn: {revert_err}")
+
     def ask(
         self,
         *,

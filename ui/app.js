@@ -121,6 +121,13 @@ const I18N = {
     copyBtn: "Copy",
     copiedBtn: "Copied ✓",
     copyFail: "Failed",
+    editBubbleBtn: "✎ Edit",
+    editBubbleTip: "Edit this message, revert the last Codex turn, and resend",
+    editResendBtn: "Resend",
+    editResendingBtn: "Reverting…",
+    editCancelBtn: "Cancel",
+    editShortcutHint: "⌘/Ctrl+Enter resend · Esc cancel",
+    toastEditResend: "↻ Reverted last turn & resending to Codex…",
     queueBtn: "Queue for Gemini",
     queueTip: "Queue this reply to be attached automatically on your next message to Gemini",
     queuedBtn: "Queued ✓",
@@ -250,6 +257,13 @@ const I18N = {
     copyBtn: "复制原文",
     copiedBtn: "已复制 ✓",
     copyFail: "失败",
+    editBubbleBtn: "✎ 编辑",
+    editBubbleTip: "修改本条消息，撤回上一轮 Codex 回复并重新发送",
+    editResendBtn: "保存并重发",
+    editResendingBtn: "撤回重发中…",
+    editCancelBtn: "取消",
+    editShortcutHint: "⌘/Ctrl+Enter 重发 · Esc 取消",
+    toastEditResend: "↻ 已撤回上一轮并重新发送给 Codex…",
     queueBtn: "同步给 Gemini",
     queueTip: "加入队列，下次向 Gemini 发言时自动带入此轮原文",
     queuedBtn: "已排队 ✓",
@@ -278,6 +292,7 @@ let lastState = null;
 let pollInFlight = false;
 let pollQueued = false;
 let sendInFlight = false;
+let editInFlight = false;
 let pollTimer = null;
 let toastTimer = null;
 let isPinnedToBottom = true;
@@ -813,7 +828,7 @@ function renderTopbar(state) {
 
   // Cancel button
   el("cancel-btn").style.display = isRunning ? "inline-flex" : "none";
-  el("send-btn").disabled = isRunning || sendInFlight;
+  el("send-btn").disabled = isRunning || sendInFlight || editInFlight;
 
   // Board rev badge
   const rev = sess?.board_rev ?? 0;
@@ -1020,8 +1035,13 @@ function buildTurnElement(turn, index) {
       : (turn.sandbox === "workspace-write" ? t("writeShort") : t("readOnlyShort"));
     const cwdLabel = turn.cwd ? `<span class="badge" title="${escapeHtml(turn.cwd)}">${escapeHtml(baseName(turn.cwd))}</span>` : "";
     div.innerHTML =
-      `<div class="turn-user-meta"><span>${escapeHtml(t("youLabel"))}</span><span class="badge">${escapeHtml(srcLabel)}</span><span class="badge">${escapeHtml(sbLabel)}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
+      `<div class="turn-user-meta"><span>${escapeHtml(t("youLabel"))}</span><span class="badge">${escapeHtml(srcLabel)}</span><span class="badge">${escapeHtml(sbLabel)}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span>` +
+      `<button class="turn-edit-btn" type="button" title="${escapeHtml(t("editBubbleTip"))}">${escapeHtml(t("editBubbleBtn"))}</button></div>` +
       `<div class="turn-user-body">${escapeHtml(turn.text || "")}</div>`;
+    const editBtn = div.querySelector(".turn-edit-btn");
+    if (editBtn) {
+      editBtn.addEventListener("click", () => openUserBubbleEditor(div, turn.text || ""));
+    }
     return div;
   }
 
@@ -1158,6 +1178,123 @@ function buildTurnElement(turn, index) {
   return card;
 }
 
+function refreshLatestUserEditButton(isRunning) {
+  const turnsEl = el("turns-slot");
+  if (!turnsEl) return;
+  const userCards = turnsEl.querySelectorAll(".turn-user");
+  userCards.forEach((card) => card.classList.remove("can-edit"));
+  if (!isRunning && !standbyMode && !editInFlight && !sendInFlight && userCards.length > 0) {
+    userCards[userCards.length - 1].classList.add("can-edit");
+  }
+}
+
+function openUserBubbleEditor(cardEl, originalText) {
+  if (!cardEl || editInFlight || sendInFlight || (!standbyMode && lastState?.session?.status === "running")) return;
+  if (cardEl.classList.contains("editing")) return;
+
+  const bodyEl = cardEl.querySelector(".turn-user-body");
+  if (!bodyEl) return;
+
+  cardEl.classList.add("editing");
+  bodyEl.style.display = "none";
+
+  const box = document.createElement("div");
+  box.className = "edit-bubble-box";
+
+  const ta = document.createElement("textarea");
+  ta.className = "edit-bubble-input";
+  ta.value = originalText || "";
+
+  const actions = document.createElement("div");
+  actions.className = "edit-bubble-actions";
+
+  const hint = document.createElement("span");
+  hint.className = "edit-bubble-hint";
+  hint.textContent = t("editShortcutHint");
+
+  const cancelBtn = document.createElement("button");
+  cancelBtn.className = "mini-btn";
+  cancelBtn.type = "button";
+  cancelBtn.textContent = t("editCancelBtn");
+
+  const resendBtn = document.createElement("button");
+  resendBtn.className = "mini-btn primary";
+  resendBtn.type = "button";
+  resendBtn.textContent = t("editResendBtn");
+
+  actions.appendChild(hint);
+  actions.appendChild(cancelBtn);
+  actions.appendChild(resendBtn);
+  box.appendChild(ta);
+  box.appendChild(actions);
+  cardEl.appendChild(box);
+
+  const autoSize = () => {
+    ta.style.height = "68px";
+    ta.style.height = `${Math.min(240, Math.max(68, ta.scrollHeight + 2))}px`;
+  };
+  autoSize();
+  ta.addEventListener("input", autoSize);
+
+  const closeEditor = () => {
+    box.remove();
+    bodyEl.style.display = "";
+    cardEl.classList.remove("editing");
+    refreshLatestUserEditButton(Boolean(!standbyMode && lastState?.session?.status === "running"));
+  };
+
+  const submitEdit = async () => {
+    const newText = ta.value.trim();
+    if (!newText || editInFlight) {
+      ta.focus();
+      return;
+    }
+    editInFlight = true;
+    ta.disabled = true;
+    cancelBtn.disabled = true;
+    resendBtn.disabled = true;
+    resendBtn.textContent = t("editResendingBtn");
+    el("send-btn").disabled = true;
+    try {
+      await callTool("codex_dialogue_edit_last", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        text: newText,
+      });
+      isPinnedToBottom = true;
+      closeEditor();
+      showRouteToast("codex", false, t("toastEditResend"));
+      pollState(true);
+    } catch (err) {
+      ta.disabled = false;
+      cancelBtn.disabled = false;
+      resendBtn.disabled = false;
+      resendBtn.textContent = t("editResendBtn");
+      flashStatus(err.message || "Error");
+      ta.focus();
+    } finally {
+      editInFlight = false;
+      el("send-btn").disabled = !standbyMode && lastState?.session?.status === "running";
+      refreshLatestUserEditButton(Boolean(!standbyMode && lastState?.session?.status === "running"));
+    }
+  };
+
+  cancelBtn.addEventListener("click", closeEditor);
+  resendBtn.addEventListener("click", submitEdit);
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeEditor();
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !e.isComposing) {
+      e.preventDefault();
+      submitEdit();
+    }
+  });
+
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  cardEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
 function rerenderAllTurns() {
   const turnsEl = el("turns-slot");
   if (!clientTurnsCache.length) return;
@@ -1165,6 +1302,7 @@ function rerenderAllTurns() {
   clientTurnsCache.forEach((item) => {
     turnsEl.appendChild(buildTurnElement(item.turn, item.idx));
   });
+  refreshLatestUserEditButton(Boolean(!standbyMode && lastState?.session?.status === "running"));
 }
 
 function resetLiveCard() {
@@ -1294,6 +1432,7 @@ function applyState(state) {
   }
 
   const isRunning = sess.status === "running";
+  refreshLatestUserEditButton(isRunning);
   const hasContent = clientTotalTurns > 0 || isRunning;
   emptyEl.style.display = hasContent ? "none" : "block";
 
@@ -1774,7 +1913,7 @@ function wireEvents() {
 
   const sendNow = async () => {
     const text = inputEl.value.trim();
-    if (!text || sendInFlight || (!standbyMode && lastState?.session?.status === "running")) return;
+    if (!text || sendInFlight || editInFlight || (!standbyMode && lastState?.session?.status === "running")) return;
     sendInFlight = true;
     el("send-btn").disabled = true;
     isPinnedToBottom = true;
