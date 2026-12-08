@@ -665,6 +665,7 @@ class CodexAppServerClient:
         compacted_cb: Callable[[dict[str, Any]], None] | None = None,
         developer_instructions: str | None = None,
         ephemeral_override: bool | None = None,
+        network_access: bool = False,
         cancel_check: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         if not os.path.isdir(cwd):
@@ -690,7 +691,7 @@ class CodexAppServerClient:
         with self._thread_turn_lock(tid if not thread_id else None):
             return self._run_turn(
                 tid, meta, prompt, cwd, sandbox, model, reasoning_effort, timeout_sec, t0, progress_cb, milestone_cb,
-                thread_id=thread_id, delta_cb=delta_cb, compacted_cb=compacted_cb, cancel_check=cancel_check,
+                thread_id=thread_id, network_access=network_access, delta_cb=delta_cb, compacted_cb=compacted_cb, cancel_check=cancel_check,
             )
 
     def _run_turn(
@@ -708,6 +709,7 @@ class CodexAppServerClient:
         milestone_cb: Any,
         *,
         thread_id: str | None = None,
+        network_access: bool = False,
         delta_cb: Callable[[str, str, dict[str, Any]], None] | None = None,
         compacted_cb: Callable[[dict[str, Any]], None] | None = None,
         cancel_check: Callable[[], bool] | None = None,
@@ -715,7 +717,12 @@ class CodexAppServerClient:
         effective_model = model or meta.get("model")
         effective_effort = reasoning_effort or meta.get("reasoning_effort")
         effective_sandbox = meta.get("sandbox")
-        sandbox_type = {"read-only": "readOnly", "workspace-write": "workspaceWrite"}[sandbox]
+        effective_network = bool(meta.get("network_access", False))
+        sandbox_type = {
+            "read-only": "readOnly",
+            "workspace-write": "workspaceWrite",
+            "danger-full-access": "dangerFullAccess",
+        }[sandbox]
 
         event_queue: Queue[dict[str, Any] | None] = Queue()
         with self._state_lock:
@@ -737,10 +744,20 @@ class CodexAppServerClient:
                 "threadId": tid,
                 "input": [{"type": "text", "text": prompt}],
             }
-            if thread_id or cwd != meta.get("cwd") or effective_sandbox not in {sandbox, sandbox_type}:
-                policy = {"type": sandbox_type, "networkAccess": False}
-                if sandbox_type == "workspaceWrite":
-                    policy.update(writableRoots=[], excludeTmpdirEnvVar=False, excludeSlashTmp=False)
+            if (
+                thread_id
+                or cwd != meta.get("cwd")
+                or effective_sandbox not in {sandbox, sandbox_type}
+                or bool(network_access) != effective_network
+                or bool(network_access)
+                or sandbox_type == "dangerFullAccess"
+            ):
+                if sandbox_type == "dangerFullAccess":
+                    policy: dict[str, Any] = {"type": "dangerFullAccess"}
+                else:
+                    policy = {"type": sandbox_type, "networkAccess": bool(network_access)}
+                    if sandbox_type == "workspaceWrite":
+                        policy.update(writableRoots=[], excludeTmpdirEnvVar=False, excludeSlashTmp=False)
                 turn_params.update(sandboxPolicy=policy, cwd=cwd, approvalPolicy="never")
             if model:
                 turn_params["model"] = model
@@ -753,9 +770,10 @@ class CodexAppServerClient:
             turn_id = (turn_res.get("turn") or {}).get("id")
             if "sandboxPolicy" in turn_params:
                 effective_sandbox = sandbox_type
+                effective_network = True if sandbox_type == "dangerFullAccess" else bool(network_access)
                 with self._state_lock:
                     if tid in self._threads:
-                        self._threads[tid].update(sandbox=effective_sandbox, cwd=cwd)
+                        self._threads[tid].update(sandbox=effective_sandbox, network_access=effective_network, cwd=cwd)
             if progress_cb:
                 progress_cb(tid, turn_id, effective_model, effective_effort, "inProgress", "running")
 

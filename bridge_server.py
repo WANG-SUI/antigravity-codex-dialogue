@@ -115,6 +115,7 @@ class DialogueManager:
         sess.setdefault("cwd", "")
         sess.setdefault("codex_cwd", "")
         sess.setdefault("sandbox", "read-only")
+        sess.setdefault("network_access", False)
         sess.setdefault("model", None)
         sess.setdefault("reasoning_effort", None)
         sess.setdefault("sync_mode", "manual")
@@ -199,7 +200,7 @@ class DialogueManager:
                 sess = {"conversation_id": cid, "title": cid[:8], "cwd": cwd or ""}
                 self._ensure_session_defaults(sess)
                 if self._pending_defaults:
-                    for k in ("active_agent", "sandbox", "sync_mode", "model", "reasoning_effort", "codex_cwd"):
+                    for k in ("active_agent", "sandbox", "network_access", "sync_mode", "model", "reasoning_effort", "codex_cwd"):
                         if k in self._pending_defaults and self._pending_defaults[k] is not None:
                             sess[k] = self._pending_defaults[k]
                     self._pending_defaults.clear()
@@ -265,7 +266,7 @@ class DialogueManager:
             if transcript_path:
                 sess["transcript_path"] = transcript_path
             eff_tpath = sess.get("transcript_path") or ""
-            if sandbox_override in {"read-only", "workspace-write"}:
+            if sandbox_override in {"read-only", "workspace-write", "danger-full-access"}:
                 sess["sandbox"] = sandbox_override
             if cwd and os.path.isdir(cwd):
                 sess["cwd"] = cwd
@@ -395,6 +396,7 @@ class DialogueManager:
             with self._lock:
                 sess = self.get_or_create_session(conv_id)
                 eff_sandbox = sess["sandbox"]
+                eff_network = bool(sess.get("network_access", False))
                 eff_model = sess.get("model")
                 eff_effort = sess.get("reasoning_effort")
                 existing_tid = sess.get("thread_id")
@@ -525,6 +527,7 @@ class DialogueManager:
                         compacted_cb=on_compacted,
                         developer_instructions=dev_instructions,
                         ephemeral_override=eff_ephemeral,
+                        network_access=eff_network,
                         cancel_check=is_cancelled,
                     )
                 except RuntimeError as exc:
@@ -543,6 +546,7 @@ class DialogueManager:
                             compacted_cb=on_compacted,
                             developer_instructions=dev_instructions,
                             ephemeral_override=eff_ephemeral,
+                            network_access=eff_network,
                             cancel_check=is_cancelled,
                         )
                     else:
@@ -1013,6 +1017,7 @@ class DialogueManager:
         conv_id: Optional[str],
         *,
         sandbox: Optional[str] = None,
+        network_access: Optional[bool] = None,
         model: Optional[str] = None,
         reasoning_effort: Optional[str] = None,
         active_agent: Optional[str] = None,
@@ -1037,8 +1042,10 @@ class DialogueManager:
             if prefs_changed:
                 self._save_ui_prefs_locked()
             if standby:
-                if sandbox in {"read-only", "workspace-write"}:
+                if sandbox in {"read-only", "workspace-write", "danger-full-access"}:
                     self._pending_defaults["sandbox"] = sandbox
+                if network_access is not None:
+                    self._pending_defaults["network_access"] = bool(network_access)
                 if model is not None:
                     self._pending_defaults["model"] = model.strip() or None
                 if reasoning_effort is not None:
@@ -1060,6 +1067,7 @@ class DialogueManager:
                     "standby": True,
                     "active_agent": self._pending_defaults.get("active_agent", "gemini"),
                     "sandbox": self._pending_defaults.get("sandbox", "read-only"),
+                    "network_access": bool(self._pending_defaults.get("network_access", False)),
                     "sync_mode": self._pending_defaults.get("sync_mode", "manual"),
                     "model": self._pending_defaults.get("model"),
                     "reasoning_effort": self._pending_defaults.get("reasoning_effort"),
@@ -1071,6 +1079,7 @@ class DialogueManager:
             if (
                 (ui_lang is not None or codex_ephemeral is not None)
                 and sandbox is None
+                and network_access is None
                 and model is None
                 and reasoning_effort is None
                 and active_agent is None
@@ -1086,8 +1095,10 @@ class DialogueManager:
                     "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
                 }
             sess = self.get_or_create_session(cid)
-            if sandbox in {"read-only", "workspace-write"}:
+            if sandbox in {"read-only", "workspace-write", "danger-full-access"}:
                 sess["sandbox"] = sandbox
+            if network_access is not None:
+                sess["network_access"] = bool(network_access)
             if model is not None:
                 sess["model"] = model.strip() or None
             if reasoning_effort is not None:
@@ -1177,6 +1188,7 @@ class DialogueManager:
                 "conversation_id": cid,
                 "active_agent": sess["active_agent"],
                 "sandbox": sess["sandbox"],
+                "network_access": bool(sess.get("network_access", False)),
                 "sync_mode": sess["sync_mode"],
                 "model": sess["model"],
                 "reasoning_effort": sess["reasoning_effort"],
@@ -1260,6 +1272,7 @@ class DialogueManager:
                     "codex_cwd": sess.get("codex_cwd") or "",
                     "effective_cwd": self._resolve_codex_cwd(sess),
                     "sandbox": sess.get("sandbox", "read-only"),
+                    "network_access": bool(sess.get("network_access", False)),
                     "sync_mode": sess.get("sync_mode", "manual"),
                     "board_rev": int(sess.get("board_rev", 0)),
                     "model": sess.get("model"),
@@ -1488,7 +1501,7 @@ TOOLS = [
             "properties": {
                 "conversation_id": {"type": "string"},
                 "text": {"type": "string", "minLength": 1},
-                "sandbox": {"type": "string", "enum": ["read-only", "workspace-write"]},
+                "sandbox": {"type": "string", "enum": ["read-only", "workspace-write", "danger-full-access"]},
                 "force_sync": {"type": "boolean"},
                 "new_session": {"type": "boolean"},
             },
@@ -1516,7 +1529,8 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "conversation_id": {"type": "string"},
-                "sandbox": {"type": "string", "enum": ["read-only", "workspace-write"]},
+                "sandbox": {"type": "string", "enum": ["read-only", "workspace-write", "danger-full-access"]},
+                "network_access": {"type": "boolean"},
                 "sync_mode": {"type": "string", "enum": ["manual", "recent1", "full"]},
                 "model": {"type": "string"},
                 "reasoning_effort": {"type": "string"},
@@ -1718,6 +1732,7 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                     res = manager.update_config(
                         args.get("conversation_id"),
                         sandbox=args.get("sandbox"),
+                        network_access=args.get("network_access"),
                         sync_mode=args.get("sync_mode"),
                         model=args.get("model"),
                         reasoning_effort=args.get("reasoning_effort"),

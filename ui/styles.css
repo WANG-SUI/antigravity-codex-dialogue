@@ -258,6 +258,18 @@ html, body {
   color: var(--warn);
   font-weight: 600;
 }
+.sub-chip.danger-mode {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: var(--danger);
+  font-weight: 600;
+}
+.sub-chip.net-on {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 600;
+}
 .sub-chip.custom-cwd {
   background: var(--accent-bg);
   border-color: var(--accent);

@@ -89,6 +89,7 @@ def main() -> None:
       <!-- Row 2: Slim Status & Quick-Info Strip -->
       <div class="topbar-sub">
         <button id="sandbox-chip" class="sub-chip" type="button">Read-only</button>
+        <button id="net-chip" class="sub-chip net-on" type="button" style="display:none">Net/SSH</button>
         <button id="model-chip" class="sub-chip truncate" type="button">Default</button>
         <button id="sync-chip" class="sub-chip" type="button">Manual</button>
         <button id="cwd-chip" class="sub-chip custom-cwd truncate" type="button" style="display:none"></button>
@@ -140,6 +141,7 @@ def main() -> None:
             <select id="sandbox-select" class="ctrl-select">
               <option value="read-only">Read-only</option>
               <option value="workspace-write">Workspace write</option>
+              <option value="danger-full-access">Full access (SSH / Net)</option>
             </select>
           </div>
 
@@ -175,7 +177,11 @@ def main() -> None:
           </div>
           <span id="quota-detail"></span>
         </div>
-        <div class="settings-foot" style="padding-top:6px">
+        <div class="settings-foot" style="padding-top:6px; gap:10px">
+          <label class="toggle-row" for="network-toggle">
+            <input id="network-toggle" type="checkbox" />
+            <span id="lbl-network">Allow network / SSH</span>
+          </label>
           <label class="toggle-row" for="ephemeral-toggle">
             <input id="ephemeral-toggle" type="checkbox" />
             <span id="lbl-ephemeral">Ephemeral threads (hide from Codex Desktop)</span>

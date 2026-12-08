@@ -20,8 +20,17 @@ const I18N = {
     langToggleTip: "Switch UI language to 简体中文",
     readOnlyShort: "Read-only",
     writeShort: "Write",
+    fullAccessShort: "Full Access",
+    netShort: "Net/SSH",
     readOnlyTip: "Permissions: Read-only discussion (click to toggle workspace-write)",
     writeTip: "Permissions: Workspace write enabled (click to switch back to read-only)",
+    fullAccessTip: "Permissions: Full access (includes SSH, network & filesystem; click to drop back to read-only)",
+    netChipTip: "Network / SSH access is enabled for this session (click to configure)",
+    networkLabel: "Allow network / SSH",
+    networkTip: "Pass official sandboxPolicy.networkAccess=true so Codex can reach SSH/remote servers in read-only or workspace-write mode",
+    toastNetOn: "✓ Network / SSH access enabled for next Codex turn",
+    toastNetOff: "✓ Network / SSH access restricted",
+    toastFullAccess: "⚠ Full access enabled (SSH, network & full filesystem)",
     modelDefault: "Default model",
     effortDefault: "Default",
     modelChipTip: "Current Codex model & reasoning effort (click to configure)",
@@ -34,6 +43,7 @@ const I18N = {
     syncFullOpt: "Full Incremental",
     sandboxReadOnlyOpt: "Read-only",
     sandboxWriteOpt: "Workspace write",
+    sandboxFullOpt: "Full access (SSH / Net)",
     queuedBadge: (n) => `+${n} queued`,
     queuedTip: (n) => `${n} queued Codex turn(s) will be attached on your next message to Gemini`,
     cwdChipPrefix: "Dir",
@@ -139,8 +149,17 @@ const I18N = {
     langToggleTip: "Switch UI language to English",
     readOnlyShort: "只读",
     writeShort: "读写",
+    fullAccessShort: "完全访问",
+    netShort: "联网/SSH",
     readOnlyTip: "当前权限：只读讨论（点击切换为工作区读写）",
     writeTip: "当前权限：工作区读写（点击切回只读讨论）",
+    fullAccessTip: "当前权限：完全访问（含联网、SSH 与本机完整文件系统；点击降回只读）",
+    netChipTip: "当前会话已允许联网 / SSH（点击展开配置）",
+    networkLabel: "允许联网 / SSH",
+    networkTip: "对本会话开启官方 sandboxPolicy.networkAccess=true，只读/读写模式下也可连接内网 GPU 服务器或联网",
+    toastNetOn: "✓ 已开启联网 / SSH 权限（下一轮 Codex 立即生效）",
+    toastNetOff: "✓ 已关闭联网 / SSH 权限",
+    toastFullAccess: "⚠ 已切换为完全访问模式（含联网、SSH 与完整文件权限）",
     modelDefault: "默认模型",
     effortDefault: "默认",
     modelChipTip: "当前 Codex 模型与思考强度（点击展开配置）",
@@ -153,6 +172,7 @@ const I18N = {
     syncFullOpt: "全量增量同步",
     sandboxReadOnlyOpt: "只读讨论",
     sandboxWriteOpt: "工作区读写",
+    sandboxFullOpt: "完全访问（含联网/SSH）",
     queuedBadge: (n) => `待同步 ${n}`,
     queuedTip: (n) => `有 ${n} 条勾选的 Codex 回复将在下次向 Gemini 发言时自动带入`,
     cwdChipPrefix: "目录",
@@ -566,6 +586,8 @@ function applyStaticTranslations() {
   el("clear-view-btn").title = t("clearViewTip");
   el("delete-session-btn").textContent = deleteConfirmArmed ? t("deleteConfirmBtn") : t("deleteBtn");
   el("delete-session-btn").title = t("deleteTip");
+  el("lbl-network").textContent = t("networkLabel");
+  el("lbl-network").title = t("networkTip");
   el("lbl-ephemeral").textContent = t("ephemeralLabel");
   el("lbl-ephemeral").title = t("ephemeralTip");
   el("lbl-model").textContent = t("lblModel");
@@ -590,6 +612,7 @@ function applyStaticTranslations() {
   const sbSel = el("sandbox-select");
   sbSel.options[0].textContent = t("sandboxReadOnlyOpt");
   sbSel.options[1].textContent = t("sandboxWriteOpt");
+  sbSel.options[2].textContent = t("sandboxFullOpt");
 
   // Sync mode options
   const syncSel = el("sync-mode-select");
@@ -805,10 +828,15 @@ function renderTopbar(state) {
     refreshBoardDrawer();
   }
 
-  // Sub-bar: Sandbox chip
+  // Sub-bar: Sandbox & Network chips
   const sb = standbyMode ? (pending.sandbox || "read-only") : (sess?.sandbox || "read-only");
+  const netOn = standbyMode ? Boolean(pending.network_access) : Boolean(sess?.network_access);
   const sbChip = el("sandbox-chip");
-  if (sb === "workspace-write") {
+  if (sb === "danger-full-access") {
+    sbChip.className = "sub-chip danger-mode";
+    sbChip.textContent = t("fullAccessShort");
+    sbChip.title = t("fullAccessTip");
+  } else if (sb === "workspace-write") {
     sbChip.className = "sub-chip write-mode";
     sbChip.textContent = t("writeShort");
     sbChip.title = t("writeTip");
@@ -818,6 +846,18 @@ function renderTopbar(state) {
     sbChip.title = t("readOnlyTip");
   }
   el("sandbox-select").value = sb;
+
+  const netChip = el("net-chip");
+  if (netOn && sb !== "danger-full-access") {
+    netChip.style.display = "inline-flex";
+    netChip.textContent = t("netShort");
+    netChip.title = t("netChipTip");
+  } else {
+    netChip.style.display = "none";
+  }
+  const netToggle = el("network-toggle");
+  netToggle.checked = sb === "danger-full-access" ? true : netOn;
+  netToggle.disabled = sb === "danger-full-access";
 
   // Sub-bar: Model + Effort chip
   const curModel = standbyMode ? (pending.model || "") : (sess?.model || "");
@@ -975,7 +1015,9 @@ function buildTurnElement(turn, index) {
     const div = document.createElement("div");
     div.className = "turn-user";
     const srcLabel = turn.source === "panel" ? t("srcPanel") : t("srcHook");
-    const sbLabel = turn.sandbox === "workspace-write" ? t("writeShort") : t("readOnlyShort");
+    const sbLabel = turn.sandbox === "danger-full-access"
+      ? t("fullAccessShort")
+      : (turn.sandbox === "workspace-write" ? t("writeShort") : t("readOnlyShort"));
     const cwdLabel = turn.cwd ? `<span class="badge" title="${escapeHtml(turn.cwd)}">${escapeHtml(baseName(turn.cwd))}</span>` : "";
     div.innerHTML =
       `<div class="turn-user-meta"><span>${escapeHtml(t("youLabel"))}</span><span class="badge">${escapeHtml(srcLabel)}</span><span class="badge">${escapeHtml(sbLabel)}</span>${cwdLabel}<span>${fmtTime(turn.timestamp)}</span></div>` +
@@ -1445,11 +1487,11 @@ function wireEvents() {
   el("route-gemini").addEventListener("click", () => switchAgent("gemini"));
   el("route-codex").addEventListener("click", () => switchAgent("codex"));
 
-  // Quick sandbox chip toggle
+  // Quick sandbox chip toggle (safely toggles read-only <-> workspace-write; drops danger-full-access back to read-only)
   el("sandbox-chip").addEventListener("click", async () => {
     try {
       const cur = standbyMode ? (lastState?.pending_defaults?.sandbox || "read-only") : (lastState?.session?.sandbox || "read-only");
-      const next = cur === "workspace-write" ? "read-only" : "workspace-write";
+      const next = cur === "read-only" ? "workspace-write" : "read-only";
       await callTool("codex_dialogue_config", {
         ...configScopeArgs(),
         sandbox: next,
@@ -1459,6 +1501,7 @@ function wireEvents() {
       flashStatus(err.message || "Error");
     }
   });
+  el("net-chip").addEventListener("click", () => toggleSettingsDrawer(true));
 
   // Sub-bar chips open settings drawer
   el("model-chip").addEventListener("click", () => toggleSettingsDrawer());
@@ -1489,13 +1532,33 @@ function wireEvents() {
 
   // Sandbox select in settings
   el("sandbox-select").addEventListener("change", async (e) => {
+    const val = e.target.value;
     try {
       await callTool("codex_dialogue_config", {
         ...configScopeArgs(),
-        sandbox: e.target.value,
+        sandbox: val,
       });
+      if (val === "danger-full-access") {
+        showRouteToast("", false, t("toastFullAccess"));
+      }
       pollState(true);
     } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
+
+  // Network / SSH toggle in settings
+  el("network-toggle").addEventListener("change", async (e) => {
+    const enabled = Boolean(e.target.checked);
+    try {
+      await callTool("codex_dialogue_config", {
+        ...configScopeArgs(),
+        network_access: enabled,
+      });
+      showRouteToast("", false, enabled ? t("toastNetOn") : t("toastNetOff"));
+      pollState(true);
+    } catch (err) {
+      e.target.checked = !enabled;
       flashStatus(err.message || "Error");
     }
   });
