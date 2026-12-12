@@ -149,6 +149,36 @@ class DialogueManager:
         sess.setdefault("last_error", "")
         sess.setdefault("updated_at", time.time())
 
+    @staticmethod
+    def _is_meaningful_session(sess: dict[str, Any]) -> bool:
+        """Return True only when a session has real Codex/board activity (not a pure-Gemini or subagent shell)."""
+        return bool(
+            sess.get("turns")
+            or sess.get("thread_id")
+            or int(sess.get("board_rev") or 0) > 0
+            or sess.get("active_agent") == "codex"
+            or sess.get("status") == "running"
+            or sess.get("manual_sync_to_gemini_ids")
+            or sess.get("codex_cwd")
+            or sess.get("network_access")
+            or sess.get("sandbox") in {"workspace-write", "danger-full-access"}
+        )
+
+    def _prune_ephemeral_sessions_locked(self) -> None:
+        """Keep at most 12 unpersisted empty in-memory sessions so subagents never accumulate."""
+        empty_cids = [
+            (float(s.get("updated_at") or 0.0), cid)
+            for cid, s in self._sessions.items()
+            if cid != self._active_conv_id
+            and not self._is_meaningful_session(s)
+            and not self._session_path(cid).exists()
+        ]
+        if len(empty_cids) <= 12:
+            return
+        empty_cids.sort()
+        for _, cid in empty_cids[:-12]:
+            self._sessions.pop(cid, None)
+
     def _load_existing_sessions(self) -> None:
         latest_ts = 0.0
         for p in self.sessions_dir.glob("*.json"):
@@ -158,6 +188,8 @@ class DialogueManager:
                 if not cid:
                     continue
                 self._ensure_session_defaults(data)
+                if not self._is_meaningful_session(data) and not self._archive_path(cid).exists():
+                    continue
                 data["status"] = "idle"
                 data["streaming_text"] = ""
                 data["streaming_reasoning"] = ""
@@ -175,6 +207,12 @@ class DialogueManager:
     def _save_session_locked(self, session: dict[str, Any]) -> None:
         cid = session["conversation_id"]
         path = self._session_path(cid)
+        if not self._is_meaningful_session(session) and not path.exists():
+            return
+        if not self._board_path(cid).exists():
+            board_text = ensure_board_file(self._board_path(cid))
+            session["board_hash"] = text_hash(board_text)
+            session["board_mtime"] = self._board_path(cid).stat().st_mtime
         persisted = {
             k: v
             for k, v in session.items()
@@ -196,33 +234,47 @@ class DialogueManager:
                 self._conv_locks[conv_id] = lock
             return lock
 
-    def get_or_create_session(self, conv_id: str, cwd: Optional[str] = None) -> dict[str, Any]:
+    def get_or_create_session(self, conv_id: str, cwd: Optional[str] = None, *, apply_pending: bool = True) -> dict[str, Any]:
         cid = conv_id or "default"
         with self._lock:
             sess = self._sessions.get(cid)
             if sess is None:
                 sess = {"conversation_id": cid, "title": cid[:8], "cwd": cwd or ""}
                 self._ensure_session_defaults(sess)
-                if self._pending_defaults:
+                if apply_pending and self._pending_defaults:
                     for k in ("active_agent", "sandbox", "network_access", "sync_mode", "model", "reasoning_effort", "codex_cwd"):
                         if k in self._pending_defaults and self._pending_defaults[k] is not None:
                             sess[k] = self._pending_defaults[k]
                     self._pending_defaults.clear()
-                board_text = ensure_board_file(self._board_path(cid))
-                sess["board_hash"] = text_hash(board_text)
-                sess["board_mtime"] = self._board_path(cid).stat().st_mtime
+                bpath = self._board_path(cid)
+                if bpath.exists():
+                    board_text = ensure_board_file(bpath)
+                    sess["board_hash"] = text_hash(board_text)
+                    sess["board_mtime"] = bpath.stat().st_mtime
+                else:
+                    sess["board_hash"] = text_hash(DEFAULT_BOARD_TEMPLATE)
+                    sess["board_mtime"] = 0.0
                 self._sessions[cid] = sess
                 self._save_session_locked(sess)
+                self._prune_ephemeral_sessions_locked()
             else:
                 self._ensure_session_defaults(sess)
                 if cwd and not sess.get("cwd"):
                     sess["cwd"] = cwd
+                if apply_pending and self._pending_defaults and not self._is_meaningful_session(sess):
+                    for k in ("active_agent", "sandbox", "network_access", "sync_mode", "model", "reasoning_effort", "codex_cwd"):
+                        if k in self._pending_defaults and self._pending_defaults[k] is not None:
+                            sess[k] = self._pending_defaults[k]
+                    self._pending_defaults.clear()
+                    self._save_session_locked(sess)
             self._active_conv_id = cid
             return sess
 
     def _refresh_board_from_disk_locked(self, sess: dict[str, Any], *, edited_by_gemini: bool = False) -> str:
         """Detect out-of-band edits to shared_board.md (e.g. by Gemini write_file) and bump board_rev."""
         bpath = self._board_path(sess["conversation_id"])
+        if not bpath.exists() and not self._is_meaningful_session(sess):
+            return DEFAULT_BOARD_TEMPLATE
         text = ensure_board_file(bpath)
         try:
             mtime = bpath.stat().st_mtime
@@ -669,6 +721,8 @@ class DialogueManager:
         has_body: bool,
     ) -> list[str]:
         cid = sess["conversation_id"]
+        if not self._is_meaningful_session(sess) and not force_sync and prev_agent == "gemini":
+            return []
         board_path = self._board_path(cid)
         archive_path = self._archive_path(cid)
         sync_mode = sess.get("sync_mode") or "manual"
@@ -750,7 +804,7 @@ class DialogueManager:
         if not conv_id:
             return {"ok": False}
         with self._lock:
-            sess = self.get_or_create_session(conv_id, cwd)
+            sess = self.get_or_create_session(conv_id, cwd, apply_pending=False)
             if transcript_path:
                 sess["transcript_path"] = transcript_path
             if cwd and os.path.isdir(cwd):
@@ -1460,6 +1514,10 @@ class DialogueManager:
             )
             target_id = conv_id if (conv_id and conv_id in self._sessions) else (self._active_conv_id or (convs[0]["conversation_id"] if convs else None))
             sess = self._sessions.get(target_id) if target_id else None
+            visible_convs = [
+                s for s in convs
+                if self._is_meaningful_session(s) or (conv_id and s["conversation_id"] == conv_id)
+            ]
             conv_list = [
                 {
                     "conversation_id": s["conversation_id"],
@@ -1471,7 +1529,7 @@ class DialogueManager:
                     "turn_count": len(s.get("turns") or []),
                     "updated_at": s.get("updated_at", 0.0),
                 }
-                for s in convs[:30]
+                for s in visible_convs[:30]
             ]
             session_view = None
             if sess:
