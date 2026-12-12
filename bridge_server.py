@@ -146,6 +146,7 @@ class DialogueManager:
         sess.setdefault("active_turn_id", None)
         sess.setdefault("cancel_requested", False)
         sess.setdefault("route_change_seq", 0)
+        sess.setdefault("goal", None)
         sess.setdefault("last_error", "")
         sess.setdefault("updated_at", time.time())
 
@@ -161,6 +162,7 @@ class DialogueManager:
             or sess.get("manual_sync_to_gemini_ids")
             or sess.get("codex_cwd")
             or sess.get("network_access")
+            or sess.get("goal")
             or sess.get("sandbox") in {"workspace-write", "danger-full-access"}
         )
 
@@ -567,12 +569,21 @@ class DialogueManager:
                     sess["updated_at"] = time.time()
                     self._save_session_locked(sess)
 
+            def on_goal(goal_obj: Optional[dict[str, Any]]) -> None:
+                with self._lock:
+                    sess["goal"] = dict(goal_obj) if isinstance(goal_obj, dict) else None
+                    sess["updated_at"] = time.time()
+                    self._save_session_locked(sess)
+
             def is_cancelled() -> bool:
                 with self._lock:
                     return bool(sess.get("cancel_requested"))
 
             try:
                 eff_ephemeral = bool(self._ui_prefs.get("codex_ephemeral", False))
+                with self._lock:
+                    cur_goal = sess.get("goal")
+                    pending_goal = dict(cur_goal) if isinstance(cur_goal, dict) and cur_goal.get("pending") else None
                 try:
                     result = self.client._execute_turn(
                         prompt=prompt_for_codex,
@@ -582,10 +593,13 @@ class DialogueManager:
                         reasoning_effort=eff_effort,
                         thread_id=existing_tid,
                         session_key=f"dialogue-{self._safe_id(conv_id)}",
-                        timeout_sec=540.0,
+                        timeout_sec=900.0,
+                        hard_cap_sec=7200.0,
                         progress_cb=on_progress,
                         delta_cb=on_delta,
                         compacted_cb=on_compacted,
+                        goal_cb=on_goal,
+                        initial_goal=pending_goal,
                         developer_instructions=dev_instructions,
                         ephemeral_override=eff_ephemeral,
                         network_access=eff_network,
@@ -601,10 +615,13 @@ class DialogueManager:
                             reasoning_effort=eff_effort,
                             thread_id=None,
                             session_key=f"dialogue-{self._safe_id(conv_id)}",
-                            timeout_sec=540.0,
+                            timeout_sec=900.0,
+                            hard_cap_sec=7200.0,
                             progress_cb=on_progress,
                             delta_cb=on_delta,
                             compacted_cb=on_compacted,
+                            goal_cb=on_goal,
+                            initial_goal=pending_goal,
                             developer_instructions=dev_instructions,
                             ephemeral_override=eff_ephemeral,
                             network_access=eff_network,
@@ -1043,6 +1060,114 @@ class DialogueManager:
             raise RuntimeError(reason)
         return {"started": True, "conversation_id": cid, "revert_method": revert_method}
 
+    def manage_goal(
+        self,
+        conv_id: Optional[str],
+        *,
+        action: str = "get",
+        objective: Optional[str] = None,
+        status: Optional[str] = None,
+        token_budget: Optional[int] = None,
+        start_now: bool = False,
+    ) -> dict[str, Any]:
+        """Get, set, pause, resume, or clear official Codex Goal mode for a session."""
+        cid = conv_id or self._active_conv_id or "default"
+        with self._lock:
+            sess = self.get_or_create_session(cid)
+            tid = sess.get("thread_id")
+            cur_goal = dict(sess["goal"]) if isinstance(sess.get("goal"), dict) else None
+            cwd_val = sess.get("cwd") or ""
+            tpath = sess.get("transcript_path") or ""
+
+        if action == "get":
+            if tid:
+                try:
+                    live_goal = self.client.get_thread_goal(tid)
+                except Exception as exc:
+                    return {"goal": cur_goal, "warning": str(exc), "conversation_id": cid}
+                with self._lock:
+                    sess["goal"] = live_goal
+                    sess["updated_at"] = time.time()
+                    self._save_session_locked(sess)
+                return {"goal": live_goal, "conversation_id": cid}
+            return {"goal": cur_goal, "conversation_id": cid}
+
+        if action == "clear":
+            if tid:
+                try:
+                    self.client.clear_thread_goal(tid)
+                except Exception:
+                    pass
+            with self._lock:
+                sess["goal"] = None
+                sess["updated_at"] = time.time()
+                self._save_session_locked(sess)
+            return {"cleared": True, "goal": None, "conversation_id": cid}
+
+        if action in {"pause", "resume"}:
+            target_status = "paused" if action == "pause" else "active"
+            if tid:
+                goal_obj = self.client.set_thread_goal(tid, status=target_status)
+                with self._lock:
+                    sess["goal"] = goal_obj
+                    sess["updated_at"] = time.time()
+                    self._save_session_locked(sess)
+                return {"goal": goal_obj, "conversation_id": cid}
+            if cur_goal:
+                cur_goal["status"] = "paused" if action == "pause" else "pending"
+                with self._lock:
+                    sess["goal"] = cur_goal
+                    sess["updated_at"] = time.time()
+                    self._save_session_locked(sess)
+                return {"goal": cur_goal, "conversation_id": cid}
+            raise ValueError("No Goal is currently set on this session.")
+
+        if action == "set":
+            obj_text = (objective or "").strip()
+            if not obj_text and cur_goal:
+                obj_text = str(cur_goal.get("objective") or "").strip()
+            if not obj_text:
+                raise ValueError("Goal objective cannot be empty.")
+            budget_val: Optional[int] = None
+            if token_budget is not None and int(token_budget) > 0:
+                budget_val = int(token_budget)
+            if tid:
+                goal_obj = self.client.set_thread_goal(
+                    tid,
+                    objective=obj_text,
+                    status=status or "active",
+                    token_budget=budget_val,
+                )
+            else:
+                goal_obj = {
+                    "objective": obj_text,
+                    "status": "pending",
+                    "tokenBudget": budget_val,
+                    "tokensUsed": 0,
+                    "timeUsedSeconds": 0,
+                    "pending": True,
+                }
+            with self._lock:
+                sess["goal"] = goal_obj
+                sess["updated_at"] = time.time()
+                self._save_session_locked(sess)
+
+            started = False
+            if start_now:
+                ok, reason = self._start_codex_turn_async(
+                    cid,
+                    f"已激活官方 Goal 模式，请围绕以下目标自主持续推进直至完成或遇到阻塞：\n\n{obj_text}",
+                    cwd=cwd_val,
+                    transcript_path=tpath,
+                    source="panel",
+                )
+                if not ok:
+                    raise RuntimeError(reason)
+                started = True
+            return {"goal": goal_obj, "started": started, "conversation_id": cid}
+
+        raise ValueError(f"Unsupported goal action: {action}")
+
     def cancel_turn(self, conv_id: Optional[str]) -> dict[str, Any]:
         cid = conv_id or self._active_conv_id or "default"
         with self._lock:
@@ -1431,6 +1556,8 @@ class DialogueManager:
                 old_tid = sess.get("thread_id")
                 sess["thread_id"] = src_tid
                 src["thread_id"] = None
+                sess["goal"] = dict(src["goal"]) if isinstance(src.get("goal"), dict) else None
+                src["goal"] = None
                 if src.get("model"):
                     sess["model"] = src["model"]
                 if src.get("reasoning_effort"):
@@ -1463,6 +1590,7 @@ class DialogueManager:
                     raise RuntimeError("Codex is still running. Stop it before handing off to a new thread.")
                 old_tid = sess.get("thread_id")
                 sess["thread_id"] = None
+                sess["goal"] = None
                 sess["codex_seen_board_rev"] = 0
                 if old_tid:
                     try:
@@ -1579,6 +1707,7 @@ class DialogueManager:
                     "model": sess.get("model"),
                     "reasoning_effort": sess.get("reasoning_effort"),
                     "status": sess.get("status", "idle"),
+                    "goal": sess.get("goal"),
                     "queued_sync_count": len(sess.get("manual_sync_to_gemini_ids") or []),
                     "turns_epoch": cur_epoch,
                     "total_turns": total_turns,
@@ -1943,6 +2072,24 @@ TOOLS = [
         },
         "_meta": {"ui": {"visibility": ["app"]}},
     },
+    {
+        "name": "codex_dialogue_goal",
+        "description": "App-only: 读取、设置、暂停、恢复或清除官方 Codex Goal 模式（thread/goal/*），自动启用长任务通宵超时保护。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {"type": "string"},
+                "action": {"type": "string", "enum": ["get", "set", "pause", "resume", "clear"]},
+                "objective": {"type": "string"},
+                "status": {"type": "string", "enum": ["active", "paused", "complete"]},
+                "token_budget": {"type": "integer", "minimum": 0},
+                "start_now": {"type": "boolean"},
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+        "_meta": {"ui": {"visibility": ["app"]}},
+    },
 ]
 
 
@@ -2142,6 +2289,18 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         args.get("conversation_id"),
                         args.get("path") or "",
                         bool(args.get("reveal")),
+                    )
+                    send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
+                    return
+
+                if name == "codex_dialogue_goal":
+                    res = manager.manage_goal(
+                        args.get("conversation_id"),
+                        action=args.get("action") or "get",
+                        objective=args.get("objective"),
+                        status=args.get("status"),
+                        token_budget=args.get("token_budget"),
+                        start_now=bool(args.get("start_now")),
                     )
                     send({"jsonrpc": "2.0", "id": req_id, "result": _tool_result(res, text="ok")})
                     return

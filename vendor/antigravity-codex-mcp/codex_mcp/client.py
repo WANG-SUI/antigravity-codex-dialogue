@@ -125,6 +125,7 @@ class CodexAppServerClient:
         self._job_events: dict[str, threading.Event] = {}
         self._finished_jobs: deque[str] = deque()
         self._job_progress_sinks: dict[str, dict[object, Callable[[str], None]]] = {}
+        self._thread_goals: dict[str, dict[str, Any]] = {}
         self._user_agent: str | None = None
         self._account: dict[str, Any] = {}
         self._ask_cwd: str | None = None
@@ -271,10 +272,15 @@ class CodexAppServerClient:
                         pending.event.set()
                     continue
 
+                method_name = event.get("method")
                 params = event.get("params") or {}
                 thread_id = params.get("threadId")
                 if thread_id:
                     with self._state_lock:
+                        if method_name == "thread/goal/updated" and isinstance(params.get("goal"), dict):
+                            self._thread_goals[thread_id] = dict(params["goal"])
+                        elif method_name == "thread/goal/cleared":
+                            self._thread_goals.pop(thread_id, None)
                         queue = self._thread_queues.get(thread_id)
                     if queue is not None:
                         queue.put(event)
@@ -323,6 +329,7 @@ class CodexAppServerClient:
         with self._state_lock:
             self._clear_threads_locked()
             self._thread_queues.clear()
+            self._thread_goals.clear()
             self._stderr_tail = deque(maxlen=60)
         self._user_agent = None
         self._account = {}
@@ -659,10 +666,13 @@ class CodexAppServerClient:
         thread_id: str | None = None,
         session_key: str | None = None,
         timeout_sec: float = 180.0,
+        hard_cap_sec: float | None = None,
         progress_cb: Any = None,
         milestone_cb: Any = None,
         delta_cb: Callable[[str, str, dict[str, Any]], None] | None = None,
         compacted_cb: Callable[[dict[str, Any]], None] | None = None,
+        goal_cb: Callable[[dict[str, Any] | None], None] | None = None,
+        initial_goal: dict[str, Any] | None = None,
         developer_instructions: str | None = None,
         ephemeral_override: bool | None = None,
         network_access: bool = False,
@@ -688,10 +698,24 @@ class CodexAppServerClient:
             ephemeral_override=ephemeral_override,
         )
 
+        if initial_goal and initial_goal.get("objective"):
+            try:
+                goal_res = self.set_thread_goal(
+                    tid,
+                    objective=str(initial_goal["objective"]),
+                    status="active",
+                    token_budget=initial_goal.get("tokenBudget"),
+                )
+                if goal_cb and goal_res:
+                    goal_cb(goal_res)
+            except Exception:
+                pass
+
         with self._thread_turn_lock(tid if not thread_id else None):
             return self._run_turn(
                 tid, meta, prompt, cwd, sandbox, model, reasoning_effort, timeout_sec, t0, progress_cb, milestone_cb,
-                thread_id=thread_id, network_access=network_access, delta_cb=delta_cb, compacted_cb=compacted_cb, cancel_check=cancel_check,
+                thread_id=thread_id, network_access=network_access, delta_cb=delta_cb, compacted_cb=compacted_cb,
+                goal_cb=goal_cb, hard_cap_sec=hard_cap_sec, cancel_check=cancel_check,
             )
 
     def _run_turn(
@@ -712,6 +736,8 @@ class CodexAppServerClient:
         network_access: bool = False,
         delta_cb: Callable[[str, str, dict[str, Any]], None] | None = None,
         compacted_cb: Callable[[dict[str, Any]], None] | None = None,
+        goal_cb: Callable[[dict[str, Any] | None], None] | None = None,
+        hard_cap_sec: float | None = None,
         cancel_check: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         effective_model = model or meta.get("model")
@@ -779,13 +805,28 @@ class CodexAppServerClient:
 
             final_messages: list[str] = []
             all_messages: list[str] = []
-            idle_timeout = max(10.0, float(timeout_sec))
-            hard_cap = max(idle_timeout * 3.0, 3600.0)
+            base_idle_timeout = max(10.0, float(timeout_sec))
+            base_hard_cap = max(base_idle_timeout * 4.0, float(hard_cap_sec or 7200.0))
+            with self._state_lock:
+                known_goal = self._thread_goals.get(tid)
+            if known_goal is None and thread_id:
+                try:
+                    known_goal = self.get_thread_goal(tid)
+                except Exception:
+                    known_goal = None
+            goal_active = bool(isinstance(known_goal, dict) and known_goal.get("status") == "active")
+            if known_goal is not None and goal_cb:
+                try:
+                    goal_cb(dict(known_goal))
+                except Exception:
+                    pass
             turn_started = time.monotonic()
             last_activity = turn_started
             last_step = "running"
 
             while True:
+                idle_timeout = max(base_idle_timeout, 2400.0) if goal_active else base_idle_timeout
+                hard_cap = max(base_hard_cap, 86400.0) if goal_active else base_hard_cap
                 now = time.monotonic()
                 idle_remaining = (last_activity + idle_timeout) - now
                 hard_remaining = (turn_started + hard_cap) - now
@@ -813,9 +854,27 @@ class CodexAppServerClient:
                 if event is None:
                     raise self._app_server_error("Codex app-server connection closed during turn.", stderr_tail)
 
+                # Any thread-scoped notification (command output deltas, subagent events, goal updates, etc.)
+                # confirms active execution and refreshes the idle watchdog.
+                last_activity = time.monotonic()
                 method = event.get("method")
                 params = event.get("params") or {}
-                if turn_id and params.get("turnId", turn_id) != turn_id:
+
+                if method == "thread/goal/updated":
+                    goal_obj = params.get("goal")
+                    if isinstance(goal_obj, dict):
+                        goal_active = goal_obj.get("status") == "active"
+                        if goal_cb:
+                            goal_cb(dict(goal_obj))
+                    continue
+                if method == "thread/goal/cleared":
+                    goal_active = False
+                    if goal_cb:
+                        goal_cb(None)
+                    continue
+
+                event_turn_id = params.get("turnId")
+                if turn_id and event_turn_id and event_turn_id != turn_id:
                     continue
                 item = params.get("item") or {}
 
@@ -1011,6 +1070,51 @@ class CodexAppServerClient:
             }
 
         raise RuntimeError(f"Failed to revert last Codex turn: {revert_err}")
+
+    def get_thread_goal(self, thread_id: str) -> dict[str, Any] | None:
+        """Query the official Codex Goal state for a thread via thread/goal/get."""
+        self.ensure_started()
+        res = self._request("thread/goal/get", {"threadId": thread_id}, timeout_sec=15.0)
+        goal = res.get("goal")
+        with self._state_lock:
+            if isinstance(goal, dict):
+                self._thread_goals[thread_id] = dict(goal)
+            else:
+                self._thread_goals.pop(thread_id, None)
+        return dict(goal) if isinstance(goal, dict) else None
+
+    def set_thread_goal(
+        self,
+        thread_id: str,
+        *,
+        objective: str | None = None,
+        status: str | None = None,
+        token_budget: int | None = None,
+    ) -> dict[str, Any]:
+        """Set or update the official Codex Goal for a thread via thread/goal/set (user-authorized)."""
+        self.ensure_started()
+        params: dict[str, Any] = {"threadId": thread_id, "origin": "user"}
+        if objective is not None:
+            params["objective"] = objective
+        if status is not None:
+            params["status"] = status
+        if token_budget is not None:
+            params["tokenBudget"] = int(token_budget)
+        res = self._request("thread/goal/set", params, timeout_sec=15.0)
+        goal = res.get("goal")
+        if not isinstance(goal, dict):
+            raise RuntimeError("Codex thread/goal/set did not return a goal object.")
+        with self._state_lock:
+            self._thread_goals[thread_id] = dict(goal)
+        return dict(goal)
+
+    def clear_thread_goal(self, thread_id: str) -> dict[str, Any]:
+        """Clear the official Codex Goal for a thread via thread/goal/clear (user-authorized)."""
+        self.ensure_started()
+        self._request("thread/goal/clear", {"threadId": thread_id, "origin": "user"}, timeout_sec=15.0)
+        with self._state_lock:
+            self._thread_goals.pop(thread_id, None)
+        return {"cleared": True, "thread_id": thread_id}
 
     def ask(
         self,

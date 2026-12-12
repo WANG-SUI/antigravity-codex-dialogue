@@ -9,7 +9,7 @@ This project builds on and vendors the following open-source projects (all MIT-l
 - Minimal local extensions added for this plugin:
   - Python 3.9 compatibility (`tomllib` fallback in `discovery.py`, `Optional` type alias in `git_audit.py`)
   - macOS `/Applications/ChatGPT.app` bundled `codex` binary discovery + automatic highest-version binary selection across local Codex installations in `discovery.py`
-  - Optional `delta_cb` (`item/agentMessage/delta`, `item/reasoning/*Delta`), `compacted_cb` (`thread/compacted`), `developer_instructions` & `ephemeral_override` on `thread/start`, per-turn `network_access` / `danger-full-access` sandbox policy forwarding, `revert_last_turn` (`thread/revert` with `thread/fork` fallback), and cumulative per-turn token usage tracking in `client.py`.
+  - Optional `delta_cb` (`item/agentMessage/delta`, `item/reasoning/*Delta`), `compacted_cb` (`thread/compacted`), `developer_instructions` & `ephemeral_override` on `thread/start`, per-turn `network_access` / `danger-full-access` sandbox policy forwarding, `revert_last_turn` (`thread/revert` with `thread/fork` fallback), official `thread/goal/*` RPCs & overnight Goal watchdog lifting, and cumulative per-turn token usage tracking in `client.py`.
 
 ## 2. `@modelcontextprotocol/ext-apps` (v1.0.1)
 - Repository: https://github.com/modelcontextprotocol/ext-apps

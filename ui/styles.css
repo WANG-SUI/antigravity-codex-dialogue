@@ -465,6 +465,110 @@ html, body {
   line-height: 1.5;
 }
 
+/* ==================== OFFICIAL CODEX GOAL MODE ==================== */
+.sub-chip.goal-active {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 600;
+}
+.sub-chip.goal-paused {
+  background: var(--warn-bg, var(--accent-bg));
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.goal-textarea {
+  width: 100%;
+  min-height: 66px;
+  max-height: 180px;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-family: var(--font);
+  font-size: 12.5px;
+  line-height: 1.45;
+  outline: none;
+}
+.goal-textarea:focus {
+  border-color: var(--accent);
+}
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.goal-budget-label {
+  font-size: 11px;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.goal-budget-input {
+  width: 128px;
+  flex: 0 0 auto;
+}
+.goal-stats {
+  font-size: 11px;
+  color: var(--fg-2);
+  margin-left: auto;
+}
+.goal-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.goal-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-top: 1px solid var(--border);
+  background: var(--ok-bg);
+  font-size: 11.5px;
+  color: var(--fg);
+  min-width: 0;
+}
+.goal-banner.paused, .goal-banner.pending {
+  background: var(--bg-2);
+}
+.goal-banner.blocked, .goal-banner.limited {
+  background: var(--danger-bg);
+}
+.goal-banner-tag {
+  font-weight: 600;
+  color: var(--ok);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.goal-banner.paused .goal-banner-tag,
+.goal-banner.pending .goal-banner-tag {
+  color: var(--accent);
+}
+.goal-banner.blocked .goal-banner-tag,
+.goal-banner.limited .goal-banner-tag {
+  color: var(--danger);
+}
+.goal-banner-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-2);
+}
+.goal-banner-metrics {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--fg-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 /* ==================== STREAM (SCROLLABLE MIDDLE) ==================== */
 .stream-wrap {
   position: relative;

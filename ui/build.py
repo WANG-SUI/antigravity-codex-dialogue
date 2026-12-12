@@ -91,6 +91,7 @@ def main() -> None:
       <div class="topbar-sub">
         <button id="sandbox-chip" class="sub-chip" type="button">Read-only</button>
         <button id="net-chip" class="sub-chip net-on" type="button" style="display:none">Net/SSH</button>
+        <button id="goal-chip" class="sub-chip" type="button">Goal</button>
         <button id="model-chip" class="sub-chip truncate" type="button">Default</button>
         <button id="sync-chip" class="sub-chip" type="button">Manual</button>
         <button id="cwd-chip" class="sub-chip custom-cwd truncate" type="button" style="display:none"></button>
@@ -201,6 +202,40 @@ def main() -> None:
         </div>
         <div id="board-preview" class="board-preview md-body"></div>
         <textarea id="board-editor" class="board-editor"></textarea>
+      </div>
+
+      <!-- Collapsible Official Codex Goal Drawer -->
+      <div id="goal-drawer" class="drawer">
+        <div class="board-drawer-head">
+          <strong id="goal-drawer-title">Codex Goal Mode</strong>
+          <span id="goal-status-badge" class="badge">off</span>
+          <span class="spacer"></span>
+          <button id="goal-refresh-btn" class="mini-btn" type="button">Refresh</button>
+          <button id="goal-close-btn" class="mini-btn" type="button">✕</button>
+        </div>
+        <textarea id="goal-objective-input" class="goal-textarea" rows="3" placeholder="Describe the long-running objective for Codex…"></textarea>
+        <div class="goal-row">
+          <label id="lbl-goal-budget" class="goal-budget-label" for="goal-budget-input">Token budget</label>
+          <input id="goal-budget-input" class="ctrl-input goal-budget-input" type="number" min="0" step="100000" placeholder="Unlimited" />
+          <span id="goal-stats-text" class="goal-stats"></span>
+        </div>
+        <div class="goal-actions">
+          <button id="goal-save-btn" class="mini-btn primary" type="button">Activate Goal</button>
+          <button id="goal-run-btn" class="mini-btn" type="button">Activate &amp; Run</button>
+          <button id="goal-pause-btn" class="mini-btn" type="button" style="display:none">Pause</button>
+          <span class="spacer"></span>
+          <button id="goal-clear-btn" class="mini-btn danger-outline" type="button" style="display:none">Clear Goal</button>
+        </div>
+      </div>
+
+      <!-- Compact Live Goal Status Banner -->
+      <div id="goal-banner" class="goal-banner" style="display:none">
+        <span id="goal-banner-dot" class="dot"></span>
+        <span id="goal-banner-status" class="goal-banner-tag">Goal</span>
+        <span id="goal-banner-text" class="goal-banner-text"></span>
+        <span id="goal-banner-metrics" class="goal-banner-metrics"></span>
+        <button id="goal-banner-toggle" class="mini-btn" type="button">Pause</button>
+        <button id="goal-banner-open" class="mini-btn" type="button">Edit</button>
       </div>
     </header>
 

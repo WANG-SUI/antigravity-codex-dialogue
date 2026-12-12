@@ -157,6 +157,34 @@ const I18N = {
     toastOpenedIde: "✓ Opened in Antigravity tab",
     toastOpenedSys: "✓ Opened with system app",
     toastOpenIdeFallback: "Opened with system app (file outside workspace)",
+    goalChipOff: "Goal",
+    goalChipTip: "Official Codex Goal Mode (autonomous long-running objective + 24h timeout protection)",
+    goalDrawerTitle: "Codex Goal Mode",
+    goalObjectivePh: "Describe the long-running objective for Codex (supports 24h overnight runs)…",
+    goalBudgetLabel: "Token budget",
+    goalBudgetPh: "Unlimited",
+    goalRefreshBtn: "Refresh",
+    goalSaveBtn: "Activate Goal",
+    goalUpdateBtn: "Update Goal",
+    goalRunBtn: "Activate & Run",
+    goalPauseBtn: "Pause",
+    goalResumeBtn: "Resume",
+    goalClearBtn: "Clear Goal",
+    goalBannerEdit: "Edit",
+    goalStatusOff: "off",
+    goalStatusPending: "pending",
+    goalStatusActive: "active",
+    goalStatusPaused: "paused",
+    goalStatusBlocked: "blocked",
+    goalStatusUsageLimited: "usage limited",
+    goalStatusBudgetLimited: "budget limited",
+    goalStatusComplete: "complete",
+    toastGoalSet: "✓ Official Codex Goal activated (24h watchdog enabled)",
+    toastGoalRunning: "✓ Goal activated & started Codex",
+    toastGoalPaused: "✓ Codex Goal paused",
+    toastGoalResumed: "✓ Codex Goal resumed",
+    toastGoalCleared: "✓ Codex Goal cleared",
+    goalEmptyErr: "Please enter a Goal objective first",
   },
   zh: {
     docTitle: "Codex 对话",
@@ -308,6 +336,34 @@ const I18N = {
     toastOpenedIde: "✓ 已在 Antigravity 标签页打开",
     toastOpenedSys: "✓ 已使用系统应用打开",
     toastOpenIdeFallback: "文件不在当前工作区，已改用系统应用打开",
+    goalChipOff: "Goal",
+    goalChipTip: "官方 Codex Goal 模式（自主长任务推进 + 自动启用 24 小时通宵防超时保护）",
+    goalDrawerTitle: "官方 Codex Goal 模式",
+    goalObjectivePh: "输入长期目标，激活后自动放宽至 24 小时硬上限与 40 分钟空闲保护…",
+    goalBudgetLabel: "Token 预算",
+    goalBudgetPh: "不限",
+    goalRefreshBtn: "刷新",
+    goalSaveBtn: "激活 Goal",
+    goalUpdateBtn: "更新目标",
+    goalRunBtn: "激活并开始跑",
+    goalPauseBtn: "暂停",
+    goalResumeBtn: "恢复",
+    goalClearBtn: "清除 Goal",
+    goalBannerEdit: "详情",
+    goalStatusOff: "未开启",
+    goalStatusPending: "待激活",
+    goalStatusActive: "进行中",
+    goalStatusPaused: "已暂停",
+    goalStatusBlocked: "受阻",
+    goalStatusUsageLimited: "额度受限",
+    goalStatusBudgetLimited: "预算达上限",
+    goalStatusComplete: "已完成",
+    toastGoalSet: "✓ 已激活官方 Codex Goal（24h 长任务保护已生效）",
+    toastGoalRunning: "✓ 已激活 Goal 并启动 Codex 推进",
+    toastGoalPaused: "✓ 已暂停 Codex Goal",
+    toastGoalResumed: "✓ 已恢复 Codex Goal",
+    toastGoalCleared: "✓ 已清除 Codex Goal",
+    goalEmptyErr: "请先输入 Goal 目标内容",
   },
 };
 
@@ -685,6 +741,17 @@ function applyStaticTranslations() {
   el("preview-open-sys").title = t("previewOpenSysTip");
   el("preview-copy-path").textContent = t("previewCopyPath");
 
+  // Official Codex Goal drawer labels
+  el("goal-chip").title = t("goalChipTip");
+  el("goal-drawer-title").textContent = t("goalDrawerTitle");
+  el("goal-refresh-btn").textContent = t("goalRefreshBtn");
+  el("goal-objective-input").placeholder = t("goalObjectivePh");
+  el("lbl-goal-budget").textContent = t("goalBudgetLabel");
+  el("goal-budget-input").placeholder = t("goalBudgetPh");
+  el("goal-run-btn").textContent = t("goalRunBtn");
+  el("goal-clear-btn").textContent = t("goalClearBtn");
+  el("goal-banner-open").textContent = t("goalBannerEdit");
+
   renderModelOptions();
   renderQuotaDisplay();
   if (lastState) {
@@ -796,6 +863,130 @@ function closeDrawers(except) {
     el("board-drawer").classList.remove("open");
     el("board-toggle").classList.remove("active");
   }
+  if (except !== "goal") {
+    el("goal-drawer").classList.remove("open");
+    el("goal-chip").classList.remove("active");
+  }
+}
+
+function fmtGoalStatus(status) {
+  const map = {
+    pending: "goalStatusPending",
+    active: "goalStatusActive",
+    paused: "goalStatusPaused",
+    blocked: "goalStatusBlocked",
+    usageLimited: "goalStatusUsageLimited",
+    budgetLimited: "goalStatusBudgetLimited",
+    complete: "goalStatusComplete",
+  };
+  return t(map[status] || "goalStatusOff");
+}
+
+function fmtGoalMetrics(goal) {
+  if (!goal) return "";
+  const parts = [];
+  const secs = Number(goal.timeUsedSeconds || 0);
+  if (secs > 0) {
+    if (secs >= 3600) parts.push(`${(secs / 3600).toFixed(1)}h`);
+    else if (secs >= 60) parts.push(`${Math.round(secs / 60)}m`);
+    else parts.push(`${secs}s`);
+  }
+  const used = Number(goal.tokensUsed || 0);
+  const budget = Number(goal.tokenBudget || 0);
+  const fmtTok = (n) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`);
+  if (used > 0 || budget > 0) {
+    parts.push(budget > 0 ? `${fmtTok(used)}/${fmtTok(budget)} tok` : `${fmtTok(used)} tok`);
+  }
+  return parts.join(" · ");
+}
+
+function syncGoalInputsFromState(goal) {
+  el("goal-objective-input").value = goal?.objective || "";
+  el("goal-budget-input").value = goal?.tokenBudget ? String(goal.tokenBudget) : "";
+}
+
+async function refreshGoalState() {
+  if (standbyMode) return;
+  try {
+    const res = await callTool("codex_dialogue_goal", {
+      ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      action: "get",
+    });
+    if (lastState?.session) {
+      lastState.session.goal = res?.goal || null;
+      renderGoalUI(lastState.session, lastState.session.status === "running");
+      if (el("goal-drawer").classList.contains("open") && document.activeElement !== el("goal-objective-input")) {
+        syncGoalInputsFromState(lastState.session.goal);
+      }
+    }
+  } catch (_e) {}
+}
+
+function toggleGoalDrawer(forceOpen) {
+  const drawer = el("goal-drawer");
+  const open = forceOpen !== undefined ? forceOpen : !drawer.classList.contains("open");
+  closeDrawers(open ? "goal" : null);
+  drawer.classList.toggle("open", open);
+  el("goal-chip").classList.toggle("active", open);
+  if (open) {
+    const goal = standbyMode ? null : (lastState?.session?.goal || null);
+    syncGoalInputsFromState(goal);
+    refreshGoalState();
+  }
+}
+
+function renderGoalUI(sess, isRunning) {
+  const goal = standbyMode ? null : (sess?.goal || null);
+  const chip = el("goal-chip");
+  const banner = el("goal-banner");
+  const badge = el("goal-status-badge");
+  const stats = el("goal-stats-text");
+  const saveBtn = el("goal-save-btn");
+  const runBtn = el("goal-run-btn");
+  const pauseBtn = el("goal-pause-btn");
+  const clearBtn = el("goal-clear-btn");
+
+  const status = goal?.status || "";
+  const isActive = status === "active";
+  const isPaused = status === "paused";
+
+  if (!goal) {
+    chip.className = "sub-chip";
+    chip.textContent = t("goalChipOff");
+    banner.style.display = "none";
+    badge.textContent = t("goalStatusOff");
+    stats.textContent = "";
+    saveBtn.textContent = t("goalSaveBtn");
+    pauseBtn.style.display = "none";
+    clearBtn.style.display = "none";
+  } else {
+    const statusLabel = fmtGoalStatus(status);
+    chip.className = "sub-chip" + (isActive ? " goal-active" : (isPaused || status === "pending") ? " goal-paused" : "");
+    chip.textContent = `Goal · ${statusLabel}`;
+
+    const metrics = fmtGoalMetrics(goal);
+    badge.textContent = statusLabel;
+    stats.textContent = metrics;
+    saveBtn.textContent = t("goalUpdateBtn");
+    pauseBtn.style.display = (isActive || isPaused) ? "inline-flex" : "none";
+    pauseBtn.textContent = isPaused ? t("goalResumeBtn") : t("goalPauseBtn");
+    clearBtn.style.display = "inline-flex";
+
+    banner.style.display = "flex";
+    banner.className = "goal-banner" + (isPaused ? " paused" : status === "pending" ? " pending" : status === "blocked" ? " blocked" : (status === "usageLimited" || status === "budgetLimited") ? " limited" : "");
+    el("goal-banner-dot").className = "dot" + (isActive ? " running" : (status === "blocked" || status === "usageLimited" || status === "budgetLimited") ? " error" : "");
+    el("goal-banner-status").textContent = `Goal · ${statusLabel}`;
+    el("goal-banner-text").textContent = goal.objective || "";
+    el("goal-banner-text").title = goal.objective || "";
+    el("goal-banner-metrics").textContent = metrics;
+    const bToggle = el("goal-banner-toggle");
+    bToggle.style.display = (isActive || isPaused) ? "inline-flex" : "none";
+    bToggle.textContent = isPaused ? t("goalResumeBtn") : t("goalPauseBtn");
+  }
+
+  saveBtn.disabled = standbyMode;
+  runBtn.disabled = standbyMode || isRunning;
+  el("goal-refresh-btn").disabled = standbyMode;
 }
 
 function toggleSettingsDrawer(forceOpen) {
@@ -1018,6 +1209,7 @@ function renderTopbar(state) {
   el("clear-view-btn").disabled = standbyMode || isRunning;
   el("attach-toggle-btn").disabled = standbyMode || isRunning;
   el("delete-session-btn").disabled = isRunning || (!curTargetCid);
+  renderGoalUI(sess, isRunning);
 }
 
 function buildTurnElement(turn, index) {
@@ -1884,6 +2076,73 @@ function wireEvents() {
   el("settings-toggle").addEventListener("click", () => toggleSettingsDrawer());
   el("board-toggle").addEventListener("click", () => toggleBoardDrawer());
   el("board-close-btn").addEventListener("click", () => toggleBoardDrawer(false));
+  el("goal-chip").addEventListener("click", () => toggleGoalDrawer());
+  el("goal-close-btn").addEventListener("click", () => toggleGoalDrawer(false));
+  el("goal-banner-open").addEventListener("click", () => toggleGoalDrawer(true));
+  el("goal-refresh-btn").addEventListener("click", () => refreshGoalState());
+
+  const submitGoal = async (startNow) => {
+    if (standbyMode) return;
+    const objective = el("goal-objective-input").value.trim();
+    if (!objective) {
+      flashStatus(t("goalEmptyErr"));
+      el("goal-objective-input").focus();
+      return;
+    }
+    const rawBudget = el("goal-budget-input").value.trim();
+    const budget = rawBudget ? parseInt(rawBudget, 10) : 0;
+    try {
+      await callTool("codex_dialogue_goal", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        action: "set",
+        objective,
+        status: "active",
+        ...(budget > 0 ? { token_budget: budget } : {}),
+        start_now: Boolean(startNow),
+      });
+      toggleGoalDrawer(false);
+      showRouteToast("codex", false, startNow ? t("toastGoalRunning") : t("toastGoalSet"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  };
+  el("goal-save-btn").addEventListener("click", () => submitGoal(false));
+  el("goal-run-btn").addEventListener("click", () => submitGoal(true));
+
+  const toggleGoalPause = async () => {
+    const goal = lastState?.session?.goal;
+    if (!goal || standbyMode) return;
+    const isPaused = goal.status === "paused";
+    try {
+      await callTool("codex_dialogue_goal", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        action: isPaused ? "resume" : "pause",
+      });
+      showRouteToast("codex", false, isPaused ? t("toastGoalResumed") : t("toastGoalPaused"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  };
+  el("goal-pause-btn").addEventListener("click", toggleGoalPause);
+  el("goal-banner-toggle").addEventListener("click", toggleGoalPause);
+
+  el("goal-clear-btn").addEventListener("click", async () => {
+    if (standbyMode) return;
+    try {
+      await callTool("codex_dialogue_goal", {
+        ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+        action: "clear",
+      });
+      syncGoalInputsFromState(null);
+      toggleGoalDrawer(false);
+      showRouteToast("", false, t("toastGoalCleared"));
+      pollState(true);
+    } catch (err) {
+      flashStatus(err.message || "Error");
+    }
+  });
 
   // Language quick toggle & settings buttons
   el("lang-toggle").addEventListener("click", () => setUiLanguage(activeLang === "zh" ? "en" : "zh"));
