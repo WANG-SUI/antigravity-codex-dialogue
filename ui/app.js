@@ -805,6 +805,7 @@ function toggleSettingsDrawer(forceOpen) {
   drawer.classList.toggle("open", open);
   el("settings-toggle").classList.toggle("active", open);
   if (open) {
+    loadMeta(true);
     if (standbyMode) {
       el("cwd-input").value = lastState?.pending_defaults?.codex_cwd || "";
     } else if (lastState?.session) {
@@ -1597,8 +1598,8 @@ async function refreshBoardDrawer() {
   }
 }
 
-async function loadMeta() {
-  if (metaLoaded) return;
+async function loadMeta(force = false) {
+  if (metaLoaded && !force) return;
   metaLoaded = true;
   try {
     const meta = await callTool("codex_dialogue_meta", {});
@@ -1608,8 +1609,10 @@ async function loadMeta() {
     renderQuotaDisplay();
     if (lastState) renderTopbar(lastState);
   } catch (_e) {
-    cachedQuota = {};
-    renderQuotaDisplay();
+    if (!cachedModels.length) {
+      cachedQuota = {};
+      renderQuotaDisplay();
+    }
   }
 }
 
