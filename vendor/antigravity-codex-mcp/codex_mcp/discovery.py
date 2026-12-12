@@ -67,21 +67,35 @@ def _extract_windowsapps_root_from_config(config_path: Path) -> str | None:
     return os.path.normpath(match.group(1))
 
 
+def _probe_binary_version(path: str) -> tuple[int, ...]:
+    """Return parsed semver tuple from `<codex> --version`, or (0,) on failure."""
+    try:
+        proc = subprocess.run(
+            [path, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=2.5,
+            check=False,
+        )
+        text = (proc.stdout or "") + " " + (proc.stderr or "")
+        return _parse_version_tuple(text)
+    except (OSError, subprocess.SubprocessError):
+        return (0,)
+
+
 def find_codex_exe(
     explicit_path: str | None = None,
     *,
     config_path: Path | None = None,
     appx_location_fn: Any = _query_appx_install_location,
 ) -> str:
-    """Resolve the best available local official OpenAI Codex binary."""
+    """Resolve the best (newest version) available local official OpenAI Codex binary."""
+    # Explicit override always wins immediately without probing other installations.
+    for override in (explicit_path, os.environ.get("CODEX_BIN", "").strip()):
+        if override and os.path.isfile(override):
+            return os.path.normpath(override)
+
     candidates: list[str] = []
-
-    if explicit_path:
-        candidates.append(explicit_path)
-
-    env_bin = os.environ.get("CODEX_BIN", "").strip()
-    if env_bin:
-        candidates.append(env_bin)
 
     if sys.platform == "win32":
         cfg_file = config_path or (Path.home() / ".codex" / "config.toml")
@@ -103,22 +117,45 @@ def find_codex_exe(
     if sys.platform == "darwin":
         candidates.extend((
             "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+            "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
             "/Applications/Codex.app/Contents/Resources/codex",
             "/opt/homebrew/bin/codex",
             "/usr/local/bin/codex",
         ))
-        daemon_hits = glob.glob(str(Path.home() / ".codex" / "packages" / "app-server-daemon" / "releases" / "*" / "bin" / "codex"))
+        daemon_hits = glob.glob(str(Path.home() / ".codex" / "packages" / "*" / "releases" / "*" / "bin" / "codex"))
         candidates.extend(sorted(daemon_hits, key=_parse_version_tuple, reverse=True))
     elif sys.platform.startswith("linux"):
         candidates.extend((str(Path.home() / ".local" / "bin" / "codex"), "/usr/local/bin/codex"))
 
+    existing: list[str] = []
+    seen_real: set[str] = set()
     for candidate in candidates:
-        if candidate and os.path.isfile(candidate):
-            return os.path.normpath(candidate)
+        if not candidate or not os.path.isfile(candidate):
+            continue
+        norm = os.path.normpath(candidate)
+        real = os.path.realpath(norm)
+        if real in seen_real:
+            continue
+        seen_real.add(real)
+        existing.append(norm)
 
-    raise FileNotFoundError(
-        "Unable to locate Codex. Set CODEX_BIN or install OpenAI Codex."
-    )
+    if not existing:
+        raise FileNotFoundError(
+            "Unable to locate Codex. Set CODEX_BIN or install OpenAI Codex."
+        )
+    if len(existing) == 1:
+        return existing[0]
+
+    # Prefer the newest installed official Codex CLI version (e.g. when ChatGPT/Codex Desktop
+    # updates ahead of a standalone `~/.local/bin/codex` binary), preserving order on ties.
+    best_path = existing[0]
+    best_ver = _probe_binary_version(best_path)
+    for path in existing[1:]:
+        ver = _probe_binary_version(path)
+        if ver > best_ver:
+            best_ver = ver
+            best_path = path
+    return best_path
 
 
 def read_codex_defaults(codex_home: Path | None = None) -> dict[str, Any]:
