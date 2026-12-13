@@ -665,7 +665,7 @@ class CodexAppServerClient:
         reasoning_effort: str | None = None,
         thread_id: str | None = None,
         session_key: str | None = None,
-        timeout_sec: float = 180.0,
+        timeout_sec: float | None = 180.0,
         hard_cap_sec: float | None = None,
         progress_cb: Any = None,
         milestone_cb: Any = None,
@@ -727,7 +727,7 @@ class CodexAppServerClient:
         sandbox: str,
         model: str | None,
         reasoning_effort: str | None,
-        timeout_sec: float,
+        timeout_sec: float | None,
         t0: float,
         progress_cb: Any,
         milestone_cb: Any,
@@ -805,8 +805,17 @@ class CodexAppServerClient:
 
             final_messages: list[str] = []
             all_messages: list[str] = []
-            base_idle_timeout = max(10.0, float(timeout_sec))
-            base_hard_cap = max(base_idle_timeout * 4.0, float(hard_cap_sec or 7200.0))
+            unlimited_mode = timeout_sec is None or float(timeout_sec) <= 0
+            base_idle_timeout = None if unlimited_mode else max(10.0, float(timeout_sec))
+            base_hard_cap = (
+                None
+                if unlimited_mode
+                else (
+                    None
+                    if (hard_cap_sec is not None and float(hard_cap_sec) <= 0)
+                    else max(base_idle_timeout * 4.0, float(hard_cap_sec or 7200.0))
+                )
+            )
             with self._state_lock:
                 known_goal = self._thread_goals.get(tid)
             if known_goal is None and thread_id:
@@ -828,31 +837,36 @@ class CodexAppServerClient:
             last_step = "running"
 
             while True:
-                idle_timeout = max(base_idle_timeout, 2400.0) if goal_watchdog_latched else base_idle_timeout
-                hard_cap = max(base_hard_cap, 86400.0) if goal_watchdog_latched else base_hard_cap
-                now = time.monotonic()
-                idle_remaining = (last_activity + idle_timeout) - now
-                hard_remaining = (turn_started + hard_cap) - now
-                remaining = min(idle_remaining, hard_remaining)
-                if remaining <= 0:
+                if cancel_check is not None and cancel_check():
                     self._try_interrupt(tid, turn_id)
-                    reason = (
-                        f"Codex turn exceeded hard limit of {hard_cap:.0f}s"
-                        if hard_remaining <= 0
-                        else f"Codex turn timed out after {idle_timeout:.0f}s without progress"
+                    raise _JobCancelledError("Codex turn was cancelled.")
+                if unlimited_mode:
+                    wait_slice = 2.0
+                else:
+                    assert base_idle_timeout is not None
+                    idle_timeout = max(base_idle_timeout, 2400.0) if goal_watchdog_latched else base_idle_timeout
+                    hard_cap = (
+                        None
+                        if base_hard_cap is None
+                        else (max(base_hard_cap, 86400.0) if goal_watchdog_latched else base_hard_cap)
                     )
-                    raise RuntimeError(f"{reason} (thread_id={tid}, last_step={last_step}).")
-                try:
-                    event = event_queue.get(timeout=remaining)
-                except Empty:
-                    self._try_interrupt(tid, turn_id)
                     now = time.monotonic()
-                    reason = (
-                        f"Codex turn exceeded hard limit of {hard_cap:.0f}s"
-                        if (turn_started + hard_cap) - now <= 0
-                        else f"Codex turn timed out after {idle_timeout:.0f}s without progress"
-                    )
-                    raise RuntimeError(f"{reason} (thread_id={tid}, last_step={last_step}).") from None
+                    idle_remaining = (last_activity + idle_timeout) - now
+                    hard_remaining = ((turn_started + hard_cap) - now) if hard_cap is not None else idle_remaining
+                    remaining = min(idle_remaining, hard_remaining)
+                    if remaining <= 0:
+                        self._try_interrupt(tid, turn_id)
+                        reason = (
+                            f"Codex turn exceeded hard limit of {hard_cap:.0f}s"
+                            if (hard_cap is not None and hard_remaining <= 0)
+                            else f"Codex turn timed out after {idle_timeout:.0f}s without progress"
+                        )
+                        raise RuntimeError(f"{reason} (thread_id={tid}, last_step={last_step}).")
+                    wait_slice = min(remaining, 2.0)
+                try:
+                    event = event_queue.get(timeout=wait_slice)
+                except Empty:
+                    continue
 
                 if event is None:
                     raise self._app_server_error("Codex app-server connection closed during turn.", stderr_tail)
