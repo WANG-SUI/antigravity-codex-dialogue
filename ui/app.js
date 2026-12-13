@@ -185,6 +185,7 @@ const I18N = {
     toastGoalResumed: "✓ Codex Goal resumed",
     toastGoalCleared: "✓ Codex Goal cleared",
     goalEmptyErr: "Please enter a Goal objective first",
+    goalActiveTime: (dur) => `active ${dur}`,
   },
   zh: {
     docTitle: "Codex 对话",
@@ -364,6 +365,7 @@ const I18N = {
     toastGoalResumed: "✓ 已恢复 Codex Goal",
     toastGoalCleared: "✓ 已清除 Codex Goal",
     goalEmptyErr: "请先输入 Goal 目标内容",
+    goalActiveTime: (dur) => `活跃 ${dur}`,
   },
 };
 
@@ -882,14 +884,30 @@ function fmtGoalStatus(status) {
   return t(map[status] || "goalStatusOff");
 }
 
+function fmtDurShort(secs) {
+  const s = Math.max(0, Math.round(Number(secs) || 0));
+  if (s >= 3600) return `${(s / 3600).toFixed(1)}h`;
+  if (s >= 60) return `${Math.round(s / 60)}m`;
+  return `${s}s`;
+}
+
 function fmtGoalMetrics(goal) {
   if (!goal) return "";
   const parts = [];
-  const secs = Number(goal.timeUsedSeconds || 0);
-  if (secs > 0) {
-    if (secs >= 3600) parts.push(`${(secs / 3600).toFixed(1)}h`);
-    else if (secs >= 60) parts.push(`${Math.round(secs / 60)}m`);
-    else parts.push(`${secs}s`);
+  const activeSecs = Number(goal.timeUsedSeconds || 0);
+  const createdAt = Number(goal.createdAt || 0);
+  const updatedAt = Number(goal.updatedAt || 0);
+  let wallSecs = 0;
+  if (createdAt > 0) {
+    const endTs = goal.status === "active" ? Math.floor(Date.now() / 1000) : (updatedAt || Math.floor(Date.now() / 1000));
+    wallSecs = Math.max(activeSecs, endTs - createdAt);
+  }
+  if (wallSecs > 0 && activeSecs > 0 && (wallSecs - activeSecs) >= 60) {
+    parts.push(`${fmtDurShort(wallSecs)} (${t("goalActiveTime", fmtDurShort(activeSecs))})`);
+  } else if (wallSecs > 0) {
+    parts.push(fmtDurShort(wallSecs));
+  } else if (activeSecs > 0) {
+    parts.push(fmtDurShort(activeSecs));
   }
   const used = Number(goal.tokensUsed || 0);
   const budget = Number(goal.tokenBudget || 0);
