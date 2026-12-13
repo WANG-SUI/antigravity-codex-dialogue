@@ -815,6 +815,9 @@ class CodexAppServerClient:
                 except Exception:
                     known_goal = None
             goal_active = bool(isinstance(known_goal, dict) and known_goal.get("status") == "active")
+            # Latch extended overnight watchdog once Goal Mode is active at any point in this turn,
+            # so transitioning to `complete` / `paused` / `blocked` at t > 2h never shrinks hard_cap mid-turn.
+            goal_watchdog_latched = goal_active
             if known_goal is not None and goal_cb:
                 try:
                     goal_cb(dict(known_goal))
@@ -825,8 +828,8 @@ class CodexAppServerClient:
             last_step = "running"
 
             while True:
-                idle_timeout = max(base_idle_timeout, 2400.0) if goal_active else base_idle_timeout
-                hard_cap = max(base_hard_cap, 86400.0) if goal_active else base_hard_cap
+                idle_timeout = max(base_idle_timeout, 2400.0) if goal_watchdog_latched else base_idle_timeout
+                hard_cap = max(base_hard_cap, 86400.0) if goal_watchdog_latched else base_hard_cap
                 now = time.monotonic()
                 idle_remaining = (last_activity + idle_timeout) - now
                 hard_remaining = (turn_started + hard_cap) - now
@@ -864,6 +867,8 @@ class CodexAppServerClient:
                     goal_obj = params.get("goal")
                     if isinstance(goal_obj, dict):
                         goal_active = goal_obj.get("status") == "active"
+                        if goal_active:
+                            goal_watchdog_latched = True
                         if goal_cb:
                             goal_cb(dict(goal_obj))
                     continue
