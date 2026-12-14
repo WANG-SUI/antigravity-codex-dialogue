@@ -2053,8 +2053,8 @@ function wireLinkDelegation(container, getBaseDir = null) {
 
 function autoResizeInput() {
   const inputEl = el("panel-input");
-  inputEl.style.height = "38px";
-  const next = Math.min(132, Math.max(38, inputEl.scrollHeight));
+  inputEl.style.height = "42px";
+  const next = Math.min(150, Math.max(42, inputEl.scrollHeight));
   inputEl.style.height = `${next}px`;
 }
 
