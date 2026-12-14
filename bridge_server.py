@@ -405,35 +405,51 @@ class DialogueManager:
         board_rev: int,
         sync_mode: str,
         archive_path: Path,
-    ) -> str:
+    ) -> tuple[str, list[dict[str, Any]]]:
         sections: list[str] = []
+        included_records: list[dict[str, Any]] = []
 
         if board_text is not None:
             sections.append(f"{BOARD_TAG}（rev {board_rev}，双方最新共识参考）\n{board_text.strip()}")
 
         if selected_gemini:
             max_per = RECENT1_MAX_CHARS if sync_mode != "full" else 5000
-            formatted = [format_turn_excerpt(r, max_per, archive_path) for r in selected_gemini]
-            # Bound total batch size in full mode
+            pairs = [(r, format_turn_excerpt(r, max_per, archive_path)) for r in selected_gemini]
+            omitted_ids: list[str] = []
+            # Bound total batch size in full mode, tracking the exact records actually included
             if sync_mode == "full":
                 total = 0
-                bounded: list[str] = []
-                for chunk in reversed(formatted):
+                bounded: list[tuple[dict[str, Any], str]] = []
+                for rec, chunk in reversed(pairs):
                     if total + len(chunk) > FULL_MAX_BATCH_CHARS and bounded:
                         break
-                    bounded.append(chunk)
+                    bounded.append((rec, chunk))
                     total += len(chunk)
                 bounded.reverse()
-                formatted = bounded
-            sections.append(
+                included_ids_set = {id(rec) for rec, _ in bounded}
+                omitted_ids = [
+                    str(r.get("msg_id"))
+                    for r, _ in pairs
+                    if id(r) not in included_ids_set and r.get("msg_id")
+                ]
+                pairs = bounded
+            included_records = [r for r, _ in pairs]
+            formatted = [chunk for _, chunk in pairs]
+            block = (
                 "[以下是按当前同步策略附带的 Gemini 讨论记录（仅供上下文参考，无需复述）]\n"
                 + "\n\n".join(formatted)
             )
+            if omitted_ids:
+                block += (
+                    f"\n\n[提示：另有 {', '.join(omitted_ids)} 因本批 {FULL_MAX_BATCH_CHARS:,} 字符上限暂留下一轮自动补发；"
+                    f"如需立即核对完整原文，可按编号读取归档 {archive_path}]"
+                )
+            sections.append(block)
 
         if not sections:
-            return user_body
+            return user_body, included_records
         sections.append("[以下是用户此刻直接向你（Codex）提出的原话]\n" + user_body)
-        return "\n\n---\n\n".join(sections)
+        return "\n\n---\n\n".join(sections), included_records
 
     def _run_codex_turn(
         self,
@@ -483,7 +499,7 @@ class DialogueManager:
                 send_board = board_text_now if cur_board_rev > codex_seen_rev else None
                 self._save_session_locked(sess)
 
-            prompt_for_codex = self._compose_codex_turn_prompt(
+            prompt_for_codex, included_gemini = self._compose_codex_turn_prompt(
                 user_body,
                 selected_gemini,
                 send_board,
@@ -492,9 +508,9 @@ class DialogueManager:
                 archive_path,
             )
             dev_instructions = build_codex_developer_instructions(board_path, archive_path)
-            selected_g_ids = [r["msg_id"] for r in selected_gemini if r.get("msg_id")]
+            selected_g_ids = [r["msg_id"] for r in included_gemini if r.get("msg_id")]
 
-            if selected_gemini or send_board is not None:
+            if included_gemini or send_board is not None:
                 with self._lock:
                     sync_items = [
                         {
@@ -502,7 +518,7 @@ class DialogueManager:
                             "role": "gemini",
                             "text": (r.get("reply_text") or "")[:600],
                         }
-                        for r in selected_gemini
+                        for r in included_gemini
                     ]
                     if send_board is not None:
                         sync_items.insert(0, {
