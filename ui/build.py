@@ -177,6 +177,14 @@ def main() -> None:
               <button id="lang-zh-btn" class="seg-btn" type="button">简体中文</button>
             </div>
           </div>
+          <div class="field-row">
+            <span id="lbl-font-size">Font</span>
+            <div class="seg" role="group">
+              <button id="font-dec-btn" class="seg-btn" type="button" title="Decrease font size">A-</button>
+              <span id="font-size-val" class="font-size-readout">15px</span>
+              <button id="font-inc-btn" class="seg-btn" type="button" title="Increase font size">A+</button>
+            </div>
+          </div>
           <span id="quota-detail"></span>
         </div>
         <div class="settings-foot" style="padding-top:6px; gap:10px">

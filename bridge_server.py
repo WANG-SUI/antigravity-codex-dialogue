@@ -1446,6 +1446,7 @@ class DialogueManager:
         codex_cwd: Optional[str] = None,
         sync_mode: Optional[str] = None,
         ui_lang: Optional[str] = None,
+        ui_font_size: Optional[int] = None,
         codex_ephemeral: Optional[bool] = None,
         attach_from_conversation_id: Optional[str] = None,
         standby: bool = False,
@@ -1458,6 +1459,13 @@ class DialogueManager:
             if ui_lang in {"auto", "en", "zh"}:
                 self._ui_prefs["ui_lang"] = ui_lang
                 prefs_changed = True
+            if ui_font_size is not None:
+                try:
+                    fs = max(12, min(20, int(ui_font_size)))
+                    self._ui_prefs["ui_font_size"] = fs
+                    prefs_changed = True
+                except (TypeError, ValueError):
+                    pass
             if codex_ephemeral is not None:
                 self._ui_prefs["codex_ephemeral"] = bool(codex_ephemeral)
                 prefs_changed = True
@@ -1499,7 +1507,7 @@ class DialogueManager:
                 }
             # Allow updating global UI prefs even before any session exists
             if (
-                (ui_lang is not None or codex_ephemeral is not None)
+                (ui_lang is not None or ui_font_size is not None or codex_ephemeral is not None)
                 and sandbox is None
                 and network_access is None
                 and model is None
@@ -1514,6 +1522,7 @@ class DialogueManager:
             ):
                 return {
                     "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+                    "ui_font_size": int(self._ui_prefs.get("ui_font_size") or 15),
                     "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
                 }
             sess = self.get_or_create_session(cid)
@@ -1728,6 +1737,7 @@ class DialogueManager:
             "conversations": conv_list,
             "session": session_view,
             "ui_lang": self._ui_prefs.get("ui_lang", "auto"),
+            "ui_font_size": int(self._ui_prefs.get("ui_font_size") or 15),
             "codex_ephemeral": bool(self._ui_prefs.get("codex_ephemeral", False)),
             "hook_seq": self._hook_seq,
             "pending_defaults": dict(self._pending_defaults),
@@ -1981,6 +1991,7 @@ TOOLS = [
                 "active_agent": {"type": "string", "enum": ["codex", "gemini"]},
                 "codex_cwd": {"type": "string"},
                 "ui_lang": {"type": "string", "enum": ["auto", "en", "zh"]},
+                "ui_font_size": {"type": "integer", "minimum": 12, "maximum": 20},
                 "codex_ephemeral": {"type": "boolean"},
                 "attach_from_conversation_id": {"type": "string"},
                 "standby": {"type": "boolean"},
@@ -2239,6 +2250,7 @@ def run_mcp_stdio(manager: DialogueManager) -> None:
                         active_agent=args.get("active_agent"),
                         codex_cwd=args.get("codex_cwd"),
                         ui_lang=args.get("ui_lang"),
+                        ui_font_size=args.get("ui_font_size"),
                         codex_ephemeral=args.get("codex_ephemeral"),
                         attach_from_conversation_id=args.get("attach_from_conversation_id"),
                         standby=bool(args.get("standby")),

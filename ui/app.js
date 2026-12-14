@@ -87,6 +87,8 @@ const I18N = {
     lblSync: "Sync Mode",
     lblCwd: "Codex Working Directory",
     lblLang: "Language",
+    lblFontSize: "Font",
+    fontResetTip: "Click to reset to default 15px",
     applyBtn: "Apply",
     followBtn: "Follow",
     waitingConv: "Waiting for first conversation…",
@@ -267,6 +269,8 @@ const I18N = {
     lblSync: "同步策略",
     lblCwd: "Codex 工作目录",
     lblLang: "界面语言",
+    lblFontSize: "字号",
+    fontResetTip: "点击恢复默认 15px",
     applyBtn: "应用",
     followBtn: "跟随项目",
     waitingConv: "等待首个对话…",
@@ -370,6 +374,8 @@ const I18N = {
 };
 
 let uiLangPref = "auto"; // "auto" | "en" | "zh"
+let uiFontSize = 15; // 12..20 px (default 15px to match Antigravity Gemini chat)
+let uiFontLocallySet = false;
 let activeLang = "en";
 let hostLocale = "";
 let cachedQuota = null;
@@ -701,6 +707,8 @@ function applyStaticTranslations() {
   el("lbl-sync").textContent = t("lblSync");
   el("lbl-cwd").firstElementChild.textContent = t("lblCwd");
   el("lbl-lang").textContent = t("lblLang");
+  el("lbl-font-size").textContent = t("lblFontSize");
+  el("font-size-val").title = t("fontResetTip");
   el("cwd-input").placeholder = t("cwdPlaceholder");
   el("cwd-apply-btn").textContent = t("applyBtn");
   el("cwd-reset-btn").textContent = t("followBtn");
@@ -834,6 +842,27 @@ function enterStandbyMode(hookSeq, silent = false) {
   el("empty-state").style.display = "block";
   if (lastState) renderTopbar(lastState);
   if (!silent) showRouteToast("", false, t("toastFreshPage"));
+}
+
+function applyFontSize(px, persist = false) {
+  const clamped = Math.max(12, Math.min(20, Math.round(Number(px) || 15)));
+  uiFontSize = clamped;
+  const root = document.documentElement;
+  root.style.setProperty("--chat-font-size", `${clamped}px`);
+  root.style.setProperty("--chat-code-size", `${Math.max(11, clamped - 2)}px`);
+  root.style.setProperty("--chat-table-size", `${Math.max(11.5, clamped - 1.5)}px`);
+  const valEl = el("font-size-val");
+  if (valEl) valEl.textContent = `${clamped}px`;
+  if (persist) {
+    uiFontLocallySet = true;
+    try {
+      window.localStorage?.setItem("codex_dialogue_font_size", String(clamped));
+    } catch (_e) {}
+    callTool("codex_dialogue_config", {
+      ...(selectedConvId ? { conversation_id: selectedConvId } : {}),
+      ui_font_size: clamped,
+    }).catch(() => {});
+  }
 }
 
 function setUiLanguage(lang) {
@@ -1057,6 +1086,9 @@ function renderTopbar(state) {
       applyStaticTranslations();
       rerenderAllTurns();
     }
+  }
+  if (!uiFontLocallySet && typeof state?.ui_font_size === "number" && state.ui_font_size >= 12 && state.ui_font_size <= 20 && state.ui_font_size !== uiFontSize) {
+    applyFontSize(state.ui_font_size, false);
   }
 
   // Segmented Route Control + automatic switch toast when main box changes active_agent
@@ -2166,6 +2198,9 @@ function wireEvents() {
   el("lang-toggle").addEventListener("click", () => setUiLanguage(activeLang === "zh" ? "en" : "zh"));
   el("lang-en-btn").addEventListener("click", () => setUiLanguage("en"));
   el("lang-zh-btn").addEventListener("click", () => setUiLanguage("zh"));
+  el("font-dec-btn").addEventListener("click", () => applyFontSize(uiFontSize - 1, true));
+  el("font-inc-btn").addEventListener("click", () => applyFontSize(uiFontSize + 1, true));
+  el("font-size-val").addEventListener("click", () => applyFontSize(15, true));
 
   // Session switcher
   el("conv-select").addEventListener("change", (e) => {
@@ -2570,8 +2605,11 @@ async function boot() {
   try {
     const saved = window.localStorage?.getItem("codex_dialogue_lang");
     if (saved === "en" || saved === "zh" || saved === "auto") uiLangPref = saved;
+    const savedFont = parseInt(window.localStorage?.getItem("codex_dialogue_font_size") || "", 10);
+    if (savedFont >= 12 && savedFont <= 20) uiFontSize = savedFont;
   } catch (_e) {}
   activeLang = resolveLang(uiLangPref);
+  applyFontSize(uiFontSize, false);
   applyStaticTranslations();
   wireEvents();
   await app.connect();
