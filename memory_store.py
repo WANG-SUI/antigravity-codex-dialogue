@@ -136,6 +136,9 @@ def build_codex_developer_instructions(board_path: Path, archive_path: Path) -> 
         "     </board_update>\n"
         f"3. 完整原文档案：{archive_path}\n"
         "   - 双方完整发言均按稳定编号（G#1, G#2... 与 C#1, C#2...）无截断存档于此；如需精确核对 Gemini 某轮公式、推导或代码原文，可按需读取该文件，不必猜测。\n"
+        "4. 直接由你（Codex）本人作答：\n"
+        "   - 左侧已有原生 Gemini 对话，切换对话对象由 Antigravity 面板本身控制。\n"
+        "   - 除非用户在当前这一条消息中明确写 `@gemini` 或明确要求你调用外部 Gemini，否则严禁自动调用外部 `research-chat` 等技能/脚本让其他 Gemini 代答，更不要粘性锁定为 Gemini 回复。\n"
     )
 
 

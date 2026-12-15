@@ -1335,14 +1335,14 @@ class DialogueManager:
         }
 
         if ext in image_exts:
-            max_bytes = 12 * 1024 * 1024
+            max_bytes = 3 * 1024 * 1024
             if size_bytes > max_bytes:
                 return {**base_info, "kind": "image", "too_large": True}
             b64 = base64.b64encode(resolved.read_bytes()).decode("ascii")
             return {**base_info, "kind": "image", "data_url": f"data:{mime};base64,{b64}"}
 
         if ext in video_exts:
-            max_bytes = 15 * 1024 * 1024
+            max_bytes = 4 * 1024 * 1024
             if size_bytes > max_bytes:
                 return {**base_info, "kind": "video", "too_large": True}
             b64 = base64.b64encode(resolved.read_bytes()).decode("ascii")

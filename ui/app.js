@@ -2003,6 +2003,41 @@ async function openLocalFilePreview(rawPath, linkLabel = "", baseDir = "") {
       ? t("previewDir")
       : (data.too_large ? t("previewTooLarge") : t("previewOther"));
     fb.innerHTML = `<div>${escapeHtml(msg)}</div><div class="preview-path-code">${escapeHtml(data.resolved_path || rawPath)}</div>`;
+    const btnRow = document.createElement("div");
+    btnRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;";
+    if (data.resolved_path) {
+      const openSysNow = document.createElement("button");
+      openSysNow.className = "mini-btn primary";
+      openSysNow.type = "button";
+      openSysNow.textContent = sizeStr ? `${t("previewOpenSys")} (${sizeStr})` : t("previewOpenSys");
+      openSysNow.addEventListener("click", async () => {
+        try {
+          await openFileWithSystem(data.resolved_path);
+          showRouteToast("", false, t("toastOpenedSys"));
+        } catch (e) {
+          flashStatus(e.message || "Error");
+        }
+      });
+      btnRow.appendChild(openSysNow);
+    }
+    if (data.uri && data.kind !== "dir") {
+      const openIdeNow = document.createElement("button");
+      openIdeNow.className = "mini-btn";
+      openIdeNow.type = "button";
+      openIdeNow.textContent = t("previewOpenIde");
+      openIdeNow.addEventListener("click", async () => {
+        const ok = await openInAntigravityFileView(data.uri);
+        if (ok) {
+          showRouteToast("codex", false, t("toastOpenedIde"));
+          closeFilePreview();
+        } else if (data.resolved_path) {
+          await openFileWithSystem(data.resolved_path);
+          showRouteToast("", false, t("toastOpenIdeFallback"));
+        }
+      });
+      btnRow.appendChild(openIdeNow);
+    }
+    if (btnRow.childElementCount > 0) fb.appendChild(btnRow);
     bodyEl.appendChild(fb);
   } catch (err) {
     if (seq !== previewReqSeq) return;
